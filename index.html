@@ -11,12 +11,16 @@
 <meta name="apple-mobile-web-app-title" content="Journal">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>try{var L=localStorage,r=document.documentElement,p=L.getItem('journal-couleurs'),m=L.getItem('journal-mode'),g=L.getItem('journal-langue'),en=/en\.html$/.test(location.pathname);if(p&&p!=='lagon')r.dataset.pal=p;if(location.protocol==='https:'&&!/claude/.test(location.hostname)){if(m&&m!=='auto')r.dataset.theme=m;if(g&&(g==='en')!==en)location.replace((g==='en'?'en.html':'./')+location.hash)}}catch(e){}</script>
 <meta name="claude:search" content="Application de journal personnel et de planification en cascade : objectifs annuels, semestriels, trimestriels, mensuels, hebdomadaires et quotidiens reliés entre eux. On y pointe ses habitudes chaque jour, on planifie sa semaine et son mois, on fait ses bilans avec une roue de l'équilibre de vie et on suit ses progrès dans des analyses. Ressemble à un planner de développement personnel ou un bullet journal numérique.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,600;0,700;1,500;1,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#101618);--card:light-dark(#ffffff,#172023);--ink:light-dark(#15201f,#e8eeec);--mute:light-dark(#5b6866,#9db0ad);--line:light-dark(#e4e0d6,#2a3639);--pri:light-dark(#0e4d52,#62c4c1);--pri-ink:light-dark(#ffffff,#0b1b1c);--soft:light-dark(#e5efee,#163033);--acc:light-dark(#d9482a,#ff7a5c);--sand:light-dark(#f3ecdf,#1f1b16);--band:light-dark(#0e4d52,#0b2b2e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-pal=indigo]{--pri:light-dark(#2f3487,#a9adff);--band:light-dark(#2f3487,#1a1c45);--soft:light-dark(#e9e9fb,#22244a);--acc:light-dark(#d9482a,#ff8a70);--sand:light-dark(#f2eee6,#1d1b22)}
+:root[data-pal=terre]{--pri:light-dark(#a4462c,#f0a07f);--band:light-dark(#8a3a22,#3a1a10);--soft:light-dark(#f6e6df,#36201a);--acc:light-dark(#1f6f78,#6cc7cf);--sand:light-dark(#f3ecdf,#231a15)}
+:root[data-pal=prune]{--pri:light-dark(#6b2d5c,#e2a3d3);--band:light-dark(#4f2044,#2a1024);--soft:light-dark(#f3e6ef,#2e1a29);--acc:light-dark(#c77a12,#f5b24f);--sand:light-dark(#f5efe6,#201a1d)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;margin:0}
@@ -482,6 +486,11 @@ async function copyData(){
   catch(e){const t=$('#bkText');if(t){t.value=txt;t.focus();t.select()}toast('Copie refusée : le texte est sélectionné, copie-le à la main')}
 }
 let IMP=null;
+const APP_LANG='fr';
+const PALS=[['lagon',APP_LANG==='en'?'Lagoon':'Lagon','#0e4d52','#ffb39f'],['indigo','Indigo','#2f3487','#e0533d'],['terre',APP_LANG==='en'?'Terracotta':'Terre cuite','#a4462c','#1f6f78'],['prune',APP_LANG==='en'?'Plum':'Prune','#6b2d5c','#d98a1f']];
+const MODES=APP_LANG==='en'?[['auto','Automatic'],['light','Light'],['dark','Dark']]:[['auto','Automatique'],['light','Clair'],['dark','Sombre']];
+const curPal=()=>lsGet('journal-couleurs')||'lagon',curMode=()=>lsGet('journal-mode')||'auto';
+function applyLook(){const r=document.documentElement;const p=curPal();if(p==='lagon')delete r.dataset.pal;else r.dataset.pal=p;if(mode==='local'){const m=curMode();if(m==='auto')delete r.dataset.theme;else r.dataset.theme=m}}
 function readImport(txt){
   let o=null;try{o=JSON.parse(txt)}catch(e){}
   if(!o||typeof o!=='object'||!(o.base||o.goals||o.days)){IMP=null;toast('Ce n\'est pas une sauvegarde du journal');render();return}
@@ -555,6 +564,10 @@ function viewBackup(){
    <label for="impText">Ou colle le texte ici</label><textarea id="impText" placeholder="Colle ici, puis touche Lire"></textarea>
    <div class="row"><button data-x="imptext">Lire le texte collé</button></div>${imp}
   </div>`:''}
+  <div class="card"><h3>Couleurs</h3><p class="mute">Choisis l'ambiance de ton journal. Elle s'applique tout de suite, sur cet appareil.</p>
+   <div class="pick" style="gap:10px">${PALS.map(([id,n,c1,c2])=>`<button data-x="pal" data-v="${id}" class="${curPal()===id?'on':''}" style="display:flex;gap:8px;align-items:center;padding:6px 12px"><span aria-hidden="true" style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,${c1} 50%,${c2} 50%);border:2px solid #fff;box-shadow:0 0 0 1px var(--line)"></span>${n}</button>`).join('')}</div>
+   ${local?`<div class="pick" style="margin-top:10px">${MODES.map(([id,n])=>`<button data-x="mode" data-v="${id}" class="${curMode()===id?'on':''}">${n}</button>`).join('')}</div>`:''}</div>
+  ${local?`<div class="card"><h3>Langue</h3><p class="mute">Ton journal reste le même dans les deux langues. Tes propres textes ne sont pas traduits.</p><div class="pick"><button data-x="lang" data-v="fr" class="${APP_LANG==='fr'?'on':''}">Français</button><button data-x="lang" data-v="en" class="${APP_LANG==='en'?'on':''}">English</button></div></div>`:''}
   <div class="card"><h3>Sons de victoire</h3>
    <p class="mute">Un son quand tu coches un objectif atteint. Mets tes propres créations : un son par niveau de la cascade (mp3, m4a ou wav).</p>
    <label class="row" style="color:var(--ink);font-size:16px"><input type="checkbox" id="sndOn" ${on?'checked':''}> Jouer les sons</label>
@@ -569,6 +582,9 @@ document.addEventListener('click',e=>{
   if(x==='exp')exportData();if(x==='copy')copyData();
   if(x==='imptext'){const t=$('#impText');if(t)readImport(t.value)}
   if(x==='impok')doImport();if(x==='impno'){IMP=null;render()}
+  if(x==='pal'){lsSet('journal-couleurs',b.dataset.v);applyLook();render()}
+  if(x==='mode'){lsSet('journal-mode',b.dataset.v);applyLook();render()}
+  if(x==='lang'){lsSet('journal-langue',b.dataset.v);if(b.dataset.v!==APP_LANG)location.replace((b.dataset.v==='en'?'en.html':'./')+location.hash)}
   if(x==='play')playLevel(b.dataset.l,true);if(x==='sdef')clearSound(b.dataset.l);
 });
 document.addEventListener('change',e=>{
@@ -577,6 +593,7 @@ document.addEventListener('change',e=>{
   if(el.id==='impFile'&&el.files&&el.files[0])el.files[0].text().then(readImport).catch(()=>toast('Lecture du fichier impossible'));
   if(el.dataset&&el.dataset.snd&&el.files&&el.files[0])setSound(el.dataset.snd,el.files[0]);
 });
+applyLook();
 loadSounds().then(()=>{if(started&&V.ft==='sauvegarde')render()});
 
 init();
