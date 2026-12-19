@@ -469,7 +469,8 @@ function render(){
 const BK='journal-derniere-sauvegarde',SNDK='journal-sons-actifs';
 const standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+const APP_VER='19 Dec 2026 (b)';
+try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}}catch(e){}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function dump(){return{app:'journal-progression',version:1,saved:new Date().toISOString(),base:S.base,goals:S.goals,days:S.days,weeks:S.weeks,months:S.months}}
@@ -574,6 +575,7 @@ function viewBackup(){
    ${SND_LV.map(([l,n])=>`<div class="goal"><div class="gt">${n}</div><div class="mute">${SNAME[l]?'Your sound: '+esc(SNAME[l]):'Default sound'}</div>
     <div class="row" style="flex-wrap:wrap"><button data-x="play" data-l="${l}">Play</button><label class="btn" style="margin:0;color:var(--ink);font-size:16px;display:inline-flex;align-items:center">Choose my sound<input type="file" accept="audio/*" data-snd="${l}" style="display:none"></label>${SNAME[l]?`<button class="ghost" data-x="sdef" data-l="${l}">Default sound</button>`:''}</div></div>`).join('')}
   </div>
+  <p class="mute" style="grid-column:1/-1;margin:0">App version: ${APP_VER}</p>
   ${standalone||!local?'':`<div class="card sand"><h3>Install on iPhone</h3><p class="mute">In Safari: tap Share, then “Add to Home Screen”. The app then opens full screen and works offline.</p></div>`}
   </div>`;
 }
