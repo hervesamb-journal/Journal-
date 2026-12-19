@@ -270,7 +270,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||!started)return;const a=b.dataset.a;
   if(a==='set'){const[kind,key]=splitK(b.dataset.k);const r=getRoot(kind,key);const v=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;setPath(r,b.dataset.f,getPath(r,b.dataset.f)===v?0:v);saveKind(kind,key);render()}
   else if(a==='day'){V.cur=b.dataset.v==='0'?ymd(new Date()):ymd(addD(parse(V.cur),+b.dataset.v));render()}
-  else if(a==='goto'){V.cur=b.dataset.v;location.hash='jour'}
+  else if(a==='goto'){V.cur=b.dataset.v;location.hash='jour'}else if(a==='gowk'){V.cur=b.dataset.v;location.hash='semaine';window.scrollTo(0,0)}
   else if(a==='year'){V.oy+=+b.dataset.v;render()}
   else if(a==='add'){const l=b.dataset.l,p=b.dataset.p;const ps=parentsOf(l,p);const g={id:uid(),l,p,par:ps.length===1?ps[0].id:'',t:'',dom:'',why:'',rew:'',done:false};if(l==='q')g.acts=[0,1,2,3,4].map(()=>({t:'',done:false}));if(l==='y')g.dreams=[];if(b.dataset.main)g.main=true;G().push(g);save('goals');render();setTimeout(()=>{const i=document.querySelector(`[data-id="${g.id}"] .gt`);if(i)i.focus()},30)}
   else if(a==='del'){const g=G().find(x=>x.id===b.dataset.id);if(!g)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';b.style.fontSize='14px';setTimeout(()=>{b.dataset.sure='';b.textContent='×';b.style.fontSize=''},3000);return}S.goals.items=G().filter(x=>x.id!==g.id);for(const k of G())if(k.par===g.id)k.par='';save('goals');render()}
@@ -389,7 +389,7 @@ function viewMois(){
   </div></div>`;
 }
 function treeHtml(list,depth){if(!list.length)return'';return '<ul>'+list.map(g=>{const kids=G().filter(k=>k.par===g.id);return `<li><div class="tl"><span>${LV[g.l]}</span><div>${esc(g.t||'Untitled')}</div><div class="prog">${barH(prog(g))}<b>${prog(g)}%</b></div></div>${depth<5?treeHtml(kids,depth+1):''}</li>`}).join('')+'</ul>'}
-function wkList(mk){const ps=[...new Set(G().filter(g=>g.l==='w'&&periodOf('m',pStart('w',g.p))===mk).map(g=>g.p))].sort();if(!ps.length)return'';return `<details style="margin:6px 0 10px"><summary>Weekly goals (${ps.length})</summary>${ps.map(p=>`<div style="margin:8px 0 12px"><b>${pLabel('w',p)}</b><ul style="margin:4px 0 6px 18px;padding:0">${G().filter(g=>g.l==='w'&&g.p===p).map(g=>`<li>${esc(g.t||'Untitled')}</li>`).join('')}</ul><button data-a="goto" data-v="${ymd(weekStart(pStart('w',p)))}">Open the Monday of this week</button></div>`).join('')}</details>`}
+function wkList(mk){const Y=+mk.slice(0,4),M=+mk.slice(5)-1;const ps=[];for(let d=weekStart(new Date(Y,M,1));d<=new Date(Y,M+1,0);d=addD(d,7)){const p=isoWeek(d);if(periodOf('m',pStart('w',p))===mk)ps.push([p,ymd(d)])}return `<details style="margin:6px 0 10px"><summary>The weeks of the month</summary>${ps.map(([p,mon])=>{const L=G().filter(g=>g.l==='w'&&g.p===p),n=L.length;return `<div style="margin:8px 0 12px"><b>${pLabel('w',p)}</b> <span class="mute">${n?n+` weekly goal${n>1?'s':''}`:'no goal yet'}</span>${n?`<ul style="margin:4px 0 6px 18px;padding:0">${L.map(g=>`<li>${esc(g.t||'Untitled')}</li>`).join('')}</ul>`:''}<div><button data-a="gowk" data-v="${mon}">Open this week</button></div></div>`}).join('')}</details>`}
 function viewObjectifs(){
   const Y=V.oy,yk=''+Y,yg=G().filter(g=>g.l==='y'&&g.p===yk);
   const rev=p=>`<details><summary>Period review</summary><textarea data-k="gl:" data-f="rev.${p}" placeholder="What I achieved, what I adjust">${esc((S.goals.rev||{})[p])}</textarea></details>`;
@@ -559,7 +559,7 @@ function viewBackup(){
    <textarea id="bkText" readonly style="min-height:44px;margin-top:8px" aria-label="Backup text" placeholder="If copying is refused, the text appears here."></textarea>
   </div>
   ${local?`<div class="card"><h3>Import a backup</h3>
-   <p class="mute">Choose the backup file (for example in Files), or paste the copied text.</p>
+   <p class="mute">Paste the text copied from Claude, or choose a backup file (for example in Files).</p>
    <label for="impFile">Backup file</label><input type="file" id="impFile" accept=".json,application/json,text/plain">
    <label for="impText">Or paste the text here</label><textarea id="impText" placeholder="Paste here, then tap Read"></textarea>
    <div class="row"><button data-x="imptext">Read pasted text</button></div>${imp}
