@@ -454,7 +454,7 @@ function viewFondations(){
   if(V.ft==='parcours')body=`<p class="mute">Pour chaque domaine : où j'en suis, où je vais, pourquoi, et comment.</p><div class="grid">${DOMS.map(([d,n])=>`<details data-o="jr${d}" class="card" ${B.journey[d]&&B.journey[d].now?'open':''}><summary><h3 style="display:inline">${n}</h3></summary>${JF.map(([f,l])=>`<label>${l}</label><textarea data-k="base" data-f="journey.${d}.${f}">${esc((B.journey[d]||{})[f])}</textarea>`).join('')}</details>`).join('')}</div>`;
   const qs=(list,o)=>`<div class="grid">${list.map(([id,q])=>`<div class="card"><label style="color:var(--ink);font-weight:600;margin-top:0">${q}</label><textarea data-k="base" data-f="${o}.${id}">${esc(getPath(B,o+'.'+id))}</textarea></div>`).join('')}</div>`;
   if(V.ft==='soi')body=qs(QA,'q');if(V.ft==='vie')body=qs(QB,'q');if(V.ft==='comp')body=qs(SK,'skills');if(V.ft==='rituels')body=qs(RIT,'rituals');
-  if(V.ft==='vision')body=`<div class="grid"><div class="card"><h3>Ma vision</h3><p class="mute">Décris ta vie idéale comme si elle était déjà là.</p><textarea style="min-height:220px" data-k="base" data-f="vision">${esc(B.vision)}</textarea></div><div class="card"><h3>Carte mentale</h3><p class="mute">Une idée centrale, puis des branches, une par ligne.</p><textarea style="min-height:220px" data-k="base" data-f="mind">${esc(B.mind)}</textarea></div><div class="card"><h3>Idées et notes</h3><textarea style="min-height:220px" data-k="base" data-f="notes">${esc(B.notes)}</textarea></div></div>`;
+  if(V.ft==='vision')body=`<div class="grid"><div class="card"><h3>Ma vision</h3><p class="mute">Décris ta vie idéale comme si elle était déjà là.</p><textarea style="min-height:220px" data-k="base" data-f="vision">${esc(B.vision)}</textarea></div>${mindCard()}<div class="card"><h3>Idées et notes</h3><textarea style="min-height:220px" data-k="base" data-f="notes">${esc(B.notes)}</textarea></div></div>`;
   if(V.ft==='habitudes')body=`<div class="card"><h3>Les habitudes que je pointe chaque jour</h3><p class="mute">Elles viennent de tes stratégies. Garde-en peu, mais tiens-les.</p>${B.habits.map((h,i)=>`<div class="row"><input data-k="base" data-f="habits.${i}.n" value="${esc(h.n)}" placeholder="Nom de l'habitude"><div style="width:220px;flex:none;max-width:40%">${domSel('base','habits.'+i+'.dom',h.dom)}</div><button class="x" data-a="hmove" data-id="${h.id}" data-v="-1" aria-label="Monter">↑</button><button class="x" data-a="hdel" data-id="${h.id}" aria-label="Supprimer">×</button></div>`).join('')}<button data-a="hadd">Ajouter une habitude</button></div>`;
   if(V.ft==='sauvegarde')body=viewBackup();
   return `<div class="head"><div><h2>Mes fondations</h2><p class="mute" style="margin:0">Tes rêves, ta vision et tes valeurs : la direction d'où partent tous les objectifs.</p></div></div>
@@ -480,7 +480,7 @@ function render(){
 const BK='journal-derniere-sauvegarde',SNDK='journal-sons-actifs';
 const standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-const APP_VER='22 déc. 2026 (e)';
+const APP_VER='22 déc. 2026 (f)';
 try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}}catch(e){}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -608,6 +608,74 @@ document.addEventListener('change',e=>{
 });
 applyLook();
 loadSounds().then(()=>{if(started&&V.ft==='sauvegarde')render()});
+
+/* ---------- carte mentale ---------- */
+const MMC=['#0e4d52','#d9482a','#c9a227','#2f7d4f','#3a5ba0','#7b3f8c','#c2557a','#5b6866'];
+V.mmZ=1;V.mmSel='';V.mmDel='';
+function mmData(){
+  const B=S.base;
+  if(B.mm&&Array.isArray(B.mm.nodes)&&B.mm.nodes.length)return B.mm;
+  B.mm={nodes:[]};
+  const lines=String(B.mind||'').split('\n').filter(l=>l.trim());
+  const root={id:uid(),t:lines.length?lines[0].replace(/^[\s\-–•*]+/,'').trim():'',par:''};B.mm.nodes.push(root);
+  const st=[[-1,root.id]];
+  for(const l of lines.slice(1)){const ind=l.match(/^[\s\-–•*]*/)[0].replace(/\t/g,'  ').length,t=l.replace(/^[\s\-–•*]+/,'').trim();while(st.length>1&&st[st.length-1][0]>=ind)st.pop();const n={id:uid(),t,par:st[st.length-1][1]};B.mm.nodes.push(n);st.push([ind,n.id])}
+  return B.mm;
+}
+function mmKids(nodes){const k={};for(const n of nodes)(k[n.par]=k[n.par]||[]).push(n);return k}
+function mmLayout(){
+  const nodes=mmData().nodes,kids=mmKids(nodes),root=nodes.find(n=>!n.par)||nodes[0],pos={};
+  const lv=n=>{const k=kids[n.id]||[];return k.length?k.reduce((a,c)=>a+lv(c),0):1};
+  const R=d=>d===0?0:d===1?140:140+(d-1)*135;
+  const place=(n,a0,a1,d,col)=>{const a=(a0+a1)/2,r=R(d);pos[n.id]={x:r*Math.cos(a),y:r*Math.sin(a),d,col};const k=kids[n.id]||[],tot=k.reduce((s,c)=>s+lv(c),0);let s=a0;k.forEach((c,i)=>{const w=(a1-a0)*lv(c)/tot;place(c,s,s+w,d+1,c.c||(d===0?MMC[(i+1)%MMC.length]:col));s+=w})};
+  place(root,-Math.PI/2,1.5*Math.PI,0,root.c||MMC[0]);
+  return{nodes,kids,root,pos};
+}
+const mmCut=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+function mmLines(t,d){const max=d===0?16:14,w=String(t||'').split(/\s+/);const L=[];let cur='';for(const x of w){if((cur+' '+x).trim().length>max&&cur){L.push(cur);cur=x}else cur=(cur+' '+x).trim()}if(cur)L.push(cur);if(L.length>3){L.length=3;L[2]=mmCut(L[2]+'…',max)}return L.map(l=>mmCut(l,max+2))}
+function mmSvg(){
+  const{nodes,root,pos}=mmLayout();const box={};let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const n of nodes){const p=pos[n.id];if(!p)continue;const L=mmLines(n.t||(n===root?'Idée centrale':'Nouvelle idée'),p.d),fs=p.d===0?17:p.d===1?15:14,w=Math.max(70,Math.max(...L.map(l=>l.length))*fs*0.56+26),h=L.length*fs*1.25+16;box[n.id]={L,fs,w,h};x0=Math.min(x0,p.x-w/2);x1=Math.max(x1,p.x+w/2);y0=Math.min(y0,p.y-h/2);y1=Math.max(y1,p.y+h/2)}
+  const pad=16,W=x1-x0+2*pad,H=y1-y0+2*pad;
+  let s=`<svg viewBox="${x0-pad} ${y0-pad} ${W} ${H}" style="width:${Math.round(100*V.mmZ)}%;max-width:${V.mmZ>1?"none":Math.round(W*1.3)+"px"};height:auto;display:block;margin:auto" role="img" aria-label="Carte mentale">`;
+  for(const n of nodes){if(!n.par||!pos[n.id]||!pos[n.par])continue;const a=pos[n.par],b=pos[n.id],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;s+=`<path d="M${a.x} ${a.y} Q${mx+(a.y-b.y)*0.12} ${my+(b.x-a.x)*0.12} ${b.x} ${b.y}" fill="none" stroke="${b.col}" stroke-width="${b.d===1?5:3}" stroke-linecap="round" opacity=".75"/>`}
+  for(const n of nodes){const p=pos[n.id],bx=box[n.id];if(!p)continue;const sel=n.id===V.mmSel,fill=p.d<=1?p.col:'var(--card)',ink=p.d<=1?'#fff':'var(--ink)',empty=!n.t;
+    s+=`<g data-x="mmsel" data-v="${n.id}" style="cursor:pointer"><rect x="${p.x-bx.w/2}" y="${p.y-bx.h/2}" width="${bx.w}" height="${bx.h}" rx="${p.d===0?bx.h/2:12}" fill="${fill}" stroke="${sel?'var(--acc)':p.col}" stroke-width="${sel?4:2}"${empty?' stroke-dasharray="6 4"':''}/>`;
+    bx.L.forEach((l,i)=>{s+=`<text x="${p.x}" y="${p.y-(bx.L.length-1)*bx.fs*0.625+i*bx.fs*1.25}" font-size="${bx.fs}" font-weight="${p.d<=1?700:600}" fill="${ink}" text-anchor="middle" dominant-baseline="middle"${empty?' opacity=".7"':''}>${esc(l)}</text>`});
+    s+='</g>'}
+  return s+'</svg>';
+}
+function mmSub(id){const k=mmKids(mmData().nodes),out=new Set([id]),go=i=>{for(const c of k[i]||[]){out.add(c.id);go(c.id)}};go(id);return out}
+function mindCard(){
+  const mm=mmData(),nodes=mm.nodes,root=nodes.find(n=>!n.par)||nodes[0];
+  if(!nodes.find(n=>n.id===V.mmSel))V.mmSel=root.id;
+  const n=nodes.find(x=>x.id===V.mmSel),isRoot=n===root,sub=mmSub(n.id),lay=mmLayout(),col=(lay.pos[n.id]||{}).col;
+  const opts=nodes.filter(x=>!sub.has(x.id)).map(x=>`<option value="${x.id}" ${x.id===n.par?'selected':''}>${esc(mmCut(x.t||(x===root?'Idée centrale':'Nouvelle idée'),40))}</option>`).join('');
+  const kids=(lay.kids[n.id]||[]).length;
+  return `<div class="card" style="grid-column:1/-1"><h3>Carte mentale</h3><p class="mute">Touche une idée pour la modifier, puis ajoute-lui des branches. Tout s'enregistre tout seul.</p>
+  <div class="row" style="justify-content:flex-end;gap:6px"><button data-x="mmz" data-v="-1" aria-label="Dézoomer">−</button><button data-x="mmz" data-v="0">Ajuster</button><button data-x="mmz" data-v="1" aria-label="Zoomer">+</button></div>
+  <div id="mmBox" style="overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:6px;max-height:70vh">${mmSvg()}</div>
+  <div class="card hl" style="margin-top:12px"><label for="mmName" style="margin-top:0">${isRoot?'Idée centrale':'Idée sélectionnée'}</label><input id="mmName" value="${esc(n.t)}" placeholder="${isRoot?'Ton idée centrale, par exemple Ma vie en 2030':'Écris ton idée'}" autocomplete="off">
+   <div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="pri" data-x="mmadd">+ Branche</button>${isRoot?'':'<button data-x="mmsib">+ Idée à côté</button>'}${isRoot?'':`<button class="ghost" data-x="mmdel">${V.mmDel===n.id?(kids?'Supprimer aussi ses '+(sub.size-1)+' sous-idées ?':'Confirmer la suppression'):'Supprimer'}</button>`}</div>
+   <label>Couleur${isRoot?'':' de cette branche'}</label><div class="pick">${MMC.map(c=>`<button data-x="mmcol" data-v="${c}" aria-label="Couleur ${c}" style="width:44px;padding:0;background:${c};border:${n.c===c||(!n.c&&col===c)?'3px solid var(--ink)':'1px solid var(--line)'}"></button>`).join('')}${n.c?'<button data-x="mmcol" data-v="">Auto</button>':''}</div>
+   ${isRoot?'':`<label for="mmPar">Rattachée à</label><select id="mmPar">${opts}</select>`}</div>
+  </div>`;
+}
+function mmSave(){save('base');const b=$('#mmBox');if(b)b.innerHTML=mmSvg()}
+function mmFocus(){setTimeout(()=>{const i=$('#mmName');if(i){i.focus();i.select()}},40)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-x]');if(!b||!started)return;const x=b.dataset.x;if(!/^mm/.test(x))return;
+  const mm=mmData(),n=mm.nodes.find(y=>y.id===V.mmSel);
+  if(x!=='mmdel')V.mmDel='';
+  if(x==='mmsel'){V.mmSel=b.dataset.v;render();return}
+  if(x==='mmz'){const v=+b.dataset.v;V.mmZ=v===0?1:Math.min(3,Math.max(0.5,V.mmZ+(v>0?0.25:-0.25)));const bx=$('#mmBox');if(bx)bx.innerHTML=mmSvg();return}
+  if(!n)return;
+  if(x==='mmadd'||x==='mmsib'){const c={id:uid(),t:'',par:x==='mmadd'?n.id:n.par};const i=mm.nodes.indexOf(n);x==='mmsib'?mm.nodes.splice(i+1,0,c):mm.nodes.push(c);V.mmSel=c.id;save('base');render();mmFocus();return}
+  if(x==='mmcol'){n.c=b.dataset.v||undefined;if(!n.c)delete n.c;save('base');render();return}
+  if(x==='mmdel'){if(V.mmDel!==n.id){V.mmDel=n.id;render();return}const sub=mmSub(n.id);mm.nodes=mm.nodes.filter(y=>!sub.has(y.id));V.mmSel=n.par;V.mmDel='';save('base');render();return}
+});
+document.addEventListener('input',e=>{if(e.target.id!=='mmName'||!started)return;const n=mmData().nodes.find(y=>y.id===V.mmSel);if(!n)return;n.t=e.target.value;mmSave()});
+document.addEventListener('change',e=>{if(e.target.id!=='mmPar'||!started)return;const mm=mmData(),n=mm.nodes.find(y=>y.id===V.mmSel);if(!n)return;n.par=e.target.value;save('base');render()});
 
 init();
 }
