@@ -334,7 +334,7 @@ function viewJour(){
   const H=S.base.habits,done=H.filter(h=>day.h[h.id]).length;
   const chain=['y','h','q','m','w'].map(l=>{const list=G().filter(g=>g.l===l&&g.p===periodOf(l,D));const m=list.find(g=>g.main)||list[0];return `<li><span>${LV[l]}</span><div>${m?esc(m.t||'Sans titre'):'<span>À définir</span>'}</div><b>${list.length?avgProg(list)+'%':''}</b></li>`}).join('');
   return `<div class="head"><div><h2>${dLabel(d)}</h2><p class="mute" style="margin:0">Une journée réussie fait avancer la semaine, qui fait avancer le mois, puis l'année.</p></div>
-  <div class="navp"><button data-a="day" data-v="-1" aria-label="Jour précédent">‹ ${relDay(addD(D,-1))}</button><button data-a="day" data-v="0" class="${d===ymd(new Date())?'pri':''}">Aujourd'hui</button><button data-a="day" data-v="1" aria-label="Jour suivant">${relDay(addD(D,1))} ›</button></div></div>
+  <div class="navp"><button data-a="day" data-v="-1" aria-label="Jour précédent">‹</button><button data-a="day" data-v="0" class="${d===ymd(new Date())?'pri':''}" aria-label="Revenir à aujourd'hui" style="min-width:9em">${relDay(D)}</button><button data-a="day" data-v="1" aria-label="Jour suivant">›</button></div></div>
   <div class="g2"><div>
    <div class="card hl"><h3>Objectif du jour</h3>${itemRow(k,'goal',day.goal,opts,'La chose la plus importante aujourd\'hui')}
     <h3 style="margin-top:12px">Mes 3 priorités</h3>${day.prios.map((p,i)=>itemRow(k,'prios.'+i,p,opts,'Priorité '+(i+1))).join('')}
@@ -471,7 +471,7 @@ function render(){
 const BK='journal-derniere-sauvegarde',SNDK='journal-sons-actifs';
 const standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-const APP_VER='22 déc. 2026';
+const APP_VER='22 déc. 2026 (b)';
 try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}}catch(e){}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
