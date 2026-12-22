@@ -184,6 +184,8 @@ function isoWeek(d){const t=addD(weekStart(d),3);const y=t.getFullYear();const s
 function periodOf(l,d){const Y=d.getFullYear(),M=d.getMonth();return l==='y'?''+Y:l==='h'?Y+'-S'+(M<6?1:2):l==='q'?Y+'-T'+(Math.floor(M/3)+1):l==='m'?Y+'-'+pad(M+1):isoWeek(d)}
 function pStart(l,p){const Y=+p.slice(0,4);if(l==='y')return new Date(Y,0,1);if(l==='h')return new Date(Y,(+p.slice(6)-1)*6,1);if(l==='q')return new Date(Y,(+p.slice(6)-1)*3,1);if(l==='m')return new Date(Y,+p.slice(5)-1,1);const w=+p.slice(6);return addD(weekStart(new Date(Y,0,4)),(w-1)*7+3)}
 function pLabel(l,p){const d=pStart(l,p),Y=p.slice(0,4);if(l==='y')return 'Année '+Y;if(l==='h')return (p.slice(6)==='1'?'1er':'2e')+' semestre '+Y;if(l==='q')return 'Trimestre '+p.slice(6)+' · '+Y;if(l==='m')return MOIS[d.getMonth()]+' '+d.getFullYear();const s=weekStart(d),e=addD(s,6);return 'Semaine '+(+p.slice(6))+' · '+s.getDate()+' '+MC[s.getMonth()]+' au '+e.getDate()+' '+MC[e.getMonth()]}
+const REL={'-2':'Avant-hier','-1':'Hier','0':'Aujourd\'hui','1':'Demain','2':'Après-demain'},WD=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+function relDay(D){const t=new Date(),n=Math.round((new Date(D.getFullYear(),D.getMonth(),D.getDate())-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);return REL[n]||(WD[D.getDay()]+' '+D.getDate())}
 function dLabel(s){const d=parse(s);return ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear()}
 function parentsOf(l,p){const pl=PAR[l];if(!pl)return[];const pp=periodOf(pl,pStart(l,p));return G().filter(g=>g.l===pl&&g.p===pp)}
 
@@ -332,7 +334,7 @@ function viewJour(){
   const H=S.base.habits,done=H.filter(h=>day.h[h.id]).length;
   const chain=['y','h','q','m','w'].map(l=>{const list=G().filter(g=>g.l===l&&g.p===periodOf(l,D));const m=list.find(g=>g.main)||list[0];return `<li><span>${LV[l]}</span><div>${m?esc(m.t||'Sans titre'):'<span>À définir</span>'}</div><b>${list.length?avgProg(list)+'%':''}</b></li>`}).join('');
   return `<div class="head"><div><h2>${dLabel(d)}</h2><p class="mute" style="margin:0">Une journée réussie fait avancer la semaine, qui fait avancer le mois, puis l'année.</p></div>
-  <div class="navp"><button data-a="day" data-v="-1" aria-label="Jour précédent">‹</button><button data-a="day" data-v="0">Aujourd'hui</button><button data-a="day" data-v="1" aria-label="Jour suivant">›</button></div></div>
+  <div class="navp"><button data-a="day" data-v="-1" aria-label="Jour précédent">‹ ${relDay(addD(D,-1))}</button><button data-a="day" data-v="0" class="${d===ymd(new Date())?'pri':''}">Aujourd'hui</button><button data-a="day" data-v="1" aria-label="Jour suivant">${relDay(addD(D,1))} ›</button></div></div>
   <div class="g2"><div>
    <div class="card hl"><h3>Objectif du jour</h3>${itemRow(k,'goal',day.goal,opts,'La chose la plus importante aujourd\'hui')}
     <h3 style="margin-top:12px">Mes 3 priorités</h3>${day.prios.map((p,i)=>itemRow(k,'prios.'+i,p,opts,'Priorité '+(i+1))).join('')}
@@ -469,7 +471,7 @@ function render(){
 const BK='journal-derniere-sauvegarde',SNDK='journal-sons-actifs';
 const standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-const APP_VER='19 déc. 2026 (b)';
+const APP_VER='22 déc. 2026';
 try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}}catch(e){}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
