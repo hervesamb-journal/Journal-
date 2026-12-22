@@ -186,6 +186,8 @@ function pStart(l,p){const Y=+p.slice(0,4);if(l==='y')return new Date(Y,0,1);if(
 function pLabel(l,p){const d=pStart(l,p),Y=p.slice(0,4);if(l==='y')return 'Year '+Y;if(l==='h')return (p.slice(6)==='1'?'First':'Second')+' half '+Y;if(l==='q')return 'Quarter '+p.slice(6)+' · '+Y;if(l==='m')return MOIS[d.getMonth()]+' '+d.getFullYear();const s=weekStart(d),e=addD(s,6);return 'Week '+(+p.slice(6))+' · '+MC[s.getMonth()]+' '+s.getDate()+' to '+MC[e.getMonth()]+' '+e.getDate()}
 const REL={'-2':'Day before yesterday','-1':'Yesterday','0':'Today','1':'Tomorrow','2':'Day after tomorrow'},WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function relDay(D){const t=new Date(),n=Math.round((new Date(D.getFullYear(),D.getMonth(),D.getDate())-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);return REL[n]||(WD[D.getDay()]+' '+D.getDate())}
+function relWeek(D){const n=Math.round((weekStart(D)-weekStart(new Date()))/6048e5);return n===0?'This week':n===-1?'Last week':n===1?'Next week':n<0?(-n)+' weeks ago':'In '+n+' weeks'}
+function relMonth(D){const t=new Date(),n=(D.getFullYear()-t.getFullYear())*12+D.getMonth()-t.getMonth();return n===0?'This month':n===-1?'Last month':n===1?'Next month':MOIS[D.getMonth()][0].toUpperCase()+MOIS[D.getMonth()].slice(1)+' '+D.getFullYear()}
 function dLabel(s){const d=parse(s);return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+', '+MOIS[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()}
 function parentsOf(l,p){const pl=PAR[l];if(!pl)return[];const pp=periodOf(pl,pStart(l,p));return G().filter(g=>g.l===pl&&g.p===pp)}
 
@@ -355,7 +357,7 @@ function viewSemaine(){
   const grid=`<div class="scroll"><table><thead><tr><th>Habit</th>${days.map((d,i)=>`<th>${JR[i]}<br><span class="mute">${parse(d).getDate()}</span></th>`).join('')}<th>%</th></tr></thead><tbody>${H.map(h=>{const n=days.filter(d=>S.days[d]&&S.days[d].h&&S.days[d].h[h.id]).length;return `<tr><td>${esc(h.n)}</td>${days.map(d=>`<td><input type="checkbox" data-k="days:${d}" data-f="h.${h.id}" ${S.days[d]&&S.days[d].h&&S.days[d].h[h.id]?'checked':''} aria-label="${esc(h.n)} ${d}"></td>`).join('')}<td><b>${Math.round(100*n/7)}</b></td></tr>`}).join('')}<tr><td><b>Day</b></td>${days.map(d=>`<td><b>${habPct(d)}</b></td>`).join('')}<td></td></tr></tbody></table></div>`;
   const list=(f,n,ph)=>[0,1,2].map(i=>`<input style="margin:4px 0" data-k="${k}" data-f="${f}.${i}" value="${esc((w[f]||[])[i])}" placeholder="${ph} ${i+1}">`).join('');
   return `<div class="head"><div><h2>${pLabel('w',wk)}</h2><p class="mute" style="margin:0">Each weekly priority serves a monthly goal.</p></div>
-  <div class="navp"><button data-a="day" data-v="-7" aria-label="Previous week">‹</button><button data-a="day" data-v="0">This week</button><button data-a="day" data-v="7" aria-label="Next week">›</button></div></div>
+  <div class="navp"><button data-a="day" data-v="-7" aria-label="Previous week">‹</button><button data-a="day" data-v="0" class="${relWeek(D)==='This week'?'pri':''}" aria-label="Back to this week" style="min-width:9em">${relWeek(D)}</button><button data-a="day" data-v="7" aria-label="Next week">›</button></div></div>
   <div class="g2"><div>
    <div class="card hl"><h3>Main goal of the week</h3>${main?goalRow(main,{ph:'The goal that matters most this week'}):`<button class="pri" data-a="add" data-l="w" data-p="${wk}" data-main="1">Set the main goal</button>`}
     <h3 style="margin-top:14px">The 5 priorities</h3>${goalList('w',wk,{ph:'Weekly priority'})}</div>
@@ -376,7 +378,7 @@ function viewMois(){
   let cal=JR.map(j=>`<div class="dn">${j}</div>`).join('')+Array.from({length:off},()=>'<button class="empty" tabindex="-1" aria-hidden="true"></button>').join('');
   for(let i=1;i<=nd;i++){const d=ymd(new Date(Y,M,i)),x=S.days[d],p=habPct(d);cal+=`<button data-a="goto" data-v="${d}" class="${d===today?'today':''}" style="background:color-mix(in srgb,var(--pri) ${Math.round(p*.45)}%,var(--card))"><b>${i}</b><span>${x&&x.goal.t?esc(x.goal.t):''}</span></button>`}
   return `<div class="head"><div><h2>${pLabel('m',mk)}</h2><p class="mute" style="margin:0">4 goals serving the quarter. Day colours show your tracking.</p></div>
-  <div class="navp"><button data-a="day" data-v="${-D.getDate()}" aria-label="Previous month">‹</button><button data-a="day" data-v="0">This month</button><button data-a="day" data-v="${nd-D.getDate()+1}" aria-label="Next month">›</button></div></div>
+  <div class="navp"><button data-a="day" data-v="${-D.getDate()}" aria-label="Previous month">‹</button><button data-a="day" data-v="0" class="${relMonth(D)==='This month'?'pri':''}" aria-label="Back to this month" style="min-width:9em">${relMonth(D)}</button><button data-a="day" data-v="${nd-D.getDate()+1}" aria-label="Next month">›</button></div></div>
   <div class="g2"><div>
    <div class="card hl"><h3>Most important goals of the month</h3>${goalList('m',mk,{max:4,ph:'Monthly goal'})}</div>
    <div class="card" style="margin-top:14px"><h3>Calendar</h3><div class="cal">${cal}</div></div>
@@ -472,7 +474,7 @@ function render(){
 const BK='journal-derniere-sauvegarde',SNDK='journal-sons-actifs';
 const standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-const APP_VER='22 Dec 2026 (c)';
+const APP_VER='22 Dec 2026 (d)';
 try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}}catch(e){}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};

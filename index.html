@@ -186,6 +186,8 @@ function pStart(l,p){const Y=+p.slice(0,4);if(l==='y')return new Date(Y,0,1);if(
 function pLabel(l,p){const d=pStart(l,p),Y=p.slice(0,4);if(l==='y')return 'Année '+Y;if(l==='h')return (p.slice(6)==='1'?'1er':'2e')+' semestre '+Y;if(l==='q')return 'Trimestre '+p.slice(6)+' · '+Y;if(l==='m')return MOIS[d.getMonth()]+' '+d.getFullYear();const s=weekStart(d),e=addD(s,6);return 'Semaine '+(+p.slice(6))+' · '+s.getDate()+' '+MC[s.getMonth()]+' au '+e.getDate()+' '+MC[e.getMonth()]}
 const REL={'-2':'Avant-hier','-1':'Hier','0':'Aujourd\'hui','1':'Demain','2':'Après-demain'},WD=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 function relDay(D){const t=new Date(),n=Math.round((new Date(D.getFullYear(),D.getMonth(),D.getDate())-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);return REL[n]||(WD[D.getDay()]+' '+D.getDate())}
+function relWeek(D){const n=Math.round((weekStart(D)-weekStart(new Date()))/6048e5);return n===0?'Cette semaine':n===-1?'Semaine dernière':n===1?'Semaine prochaine':n<0?'Il y a '+(-n)+' semaines':'Dans '+n+' semaines'}
+function relMonth(D){const t=new Date(),n=(D.getFullYear()-t.getFullYear())*12+D.getMonth()-t.getMonth();return n===0?'Ce mois':n===-1?'Mois dernier':n===1?'Mois prochain':MOIS[D.getMonth()][0].toUpperCase()+MOIS[D.getMonth()].slice(1)+' '+D.getFullYear()}
 function dLabel(s){const d=parse(s);return ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear()}
 function parentsOf(l,p){const pl=PAR[l];if(!pl)return[];const pp=periodOf(pl,pStart(l,p));return G().filter(g=>g.l===pl&&g.p===pp)}
 
@@ -355,7 +357,7 @@ function viewSemaine(){
   const grid=`<div class="scroll"><table><thead><tr><th>Habitude</th>${days.map((d,i)=>`<th>${JR[i]}<br><span class="mute">${parse(d).getDate()}</span></th>`).join('')}<th>%</th></tr></thead><tbody>${H.map(h=>{const n=days.filter(d=>S.days[d]&&S.days[d].h&&S.days[d].h[h.id]).length;return `<tr><td>${esc(h.n)}</td>${days.map(d=>`<td><input type="checkbox" data-k="days:${d}" data-f="h.${h.id}" ${S.days[d]&&S.days[d].h&&S.days[d].h[h.id]?'checked':''} aria-label="${esc(h.n)} ${d}"></td>`).join('')}<td><b>${Math.round(100*n/7)}</b></td></tr>`}).join('')}<tr><td><b>Journée</b></td>${days.map(d=>`<td><b>${habPct(d)}</b></td>`).join('')}<td></td></tr></tbody></table></div>`;
   const list=(f,n,ph)=>[0,1,2].map(i=>`<input style="margin:4px 0" data-k="${k}" data-f="${f}.${i}" value="${esc((w[f]||[])[i])}" placeholder="${ph} ${i+1}">`).join('');
   return `<div class="head"><div><h2>${pLabel('w',wk)}</h2><p class="mute" style="margin:0">Chaque priorité de la semaine sert un objectif du mois.</p></div>
-  <div class="navp"><button data-a="day" data-v="-7" aria-label="Semaine précédente">‹</button><button data-a="day" data-v="0">Cette semaine</button><button data-a="day" data-v="7" aria-label="Semaine suivante">›</button></div></div>
+  <div class="navp"><button data-a="day" data-v="-7" aria-label="Semaine précédente">‹</button><button data-a="day" data-v="0" class="${relWeek(D)==='Cette semaine'?'pri':''}" aria-label="Revenir à cette semaine" style="min-width:9em">${relWeek(D)}</button><button data-a="day" data-v="7" aria-label="Semaine suivante">›</button></div></div>
   <div class="g2"><div>
    <div class="card hl"><h3>Objectif principal de la semaine</h3>${main?goalRow(main,{ph:'L\'objectif qui compte le plus cette semaine'}):`<button class="pri" data-a="add" data-l="w" data-p="${wk}" data-main="1">Définir l'objectif principal</button>`}
     <h3 style="margin-top:14px">Les 5 priorités</h3>${goalList('w',wk,{ph:'Priorité de la semaine'})}</div>
@@ -376,7 +378,7 @@ function viewMois(){
   let cal=JR.map(j=>`<div class="dn">${j}</div>`).join('')+Array.from({length:off},()=>'<button class="empty" tabindex="-1" aria-hidden="true"></button>').join('');
   for(let i=1;i<=nd;i++){const d=ymd(new Date(Y,M,i)),x=S.days[d],p=habPct(d);cal+=`<button data-a="goto" data-v="${d}" class="${d===today?'today':''}" style="background:color-mix(in srgb,var(--pri) ${Math.round(p*.45)}%,var(--card))"><b>${i}</b><span>${x&&x.goal.t?esc(x.goal.t):''}</span></button>`}
   return `<div class="head"><div><h2>${pLabel('m',mk)}</h2><p class="mute" style="margin:0">4 objectifs au service du trimestre. La couleur des jours montre ton pointage.</p></div>
-  <div class="navp"><button data-a="day" data-v="${-D.getDate()}" aria-label="Mois précédent">‹</button><button data-a="day" data-v="0">Ce mois</button><button data-a="day" data-v="${nd-D.getDate()+1}" aria-label="Mois suivant">›</button></div></div>
+  <div class="navp"><button data-a="day" data-v="${-D.getDate()}" aria-label="Mois précédent">‹</button><button data-a="day" data-v="0" class="${relMonth(D)==='Ce mois'?'pri':''}" aria-label="Revenir à ce mois" style="min-width:9em">${relMonth(D)}</button><button data-a="day" data-v="${nd-D.getDate()+1}" aria-label="Mois suivant">›</button></div></div>
   <div class="g2"><div>
    <div class="card hl"><h3>Objectifs les plus importants du mois</h3>${goalList('m',mk,{max:4,ph:'Objectif du mois'})}</div>
    <div class="card" style="margin-top:14px"><h3>Calendrier</h3><div class="cal">${cal}</div></div>
@@ -472,7 +474,7 @@ function render(){
 const BK='journal-derniere-sauvegarde',SNDK='journal-sons-actifs';
 const standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-const APP_VER='22 déc. 2026 (c)';
+const APP_VER='22 déc. 2026 (d)';
 try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}}catch(e){}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
