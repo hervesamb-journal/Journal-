@@ -529,7 +529,7 @@ $('imp').onclick=()=>$('impf').click();
 function readText(t){
  t=t.trim();if(t[0]==='{')return JSON.parse(t).vocalises;
  const K={do:0,re:2,mi:4,fa:5,sol:7,la:9,si:11},out=[];
- for(const line of t.split(/\n/)){const p=line.split(';').map(v=>v.trim());if(p.length!==4)continue;
+ for(const line of t.split(/\n|\|/)){const p=line.split(';').map(v=>v.trim());if(p.length!==4)continue;
   const notes=p[3].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[\s,]+/).filter(Boolean).map(w=>{const m=w.match(/^(do|re|mi|fa|sol|la|si)([#♯b♭]?)(\d)(?:\/(\d+(?:\.\d+)?))?$/);if(!m)throw 0;return[(+m[3]+2)*12+K[m[1]]+(m[2]?/[#♯]/.test(m[2])?1:-1:0),m[4]?+m[4]:.5]});
   out.push({nom:p[0],tempo:+p[1],sens:p[2].toLowerCase(),notes})}
  return out;
@@ -675,6 +675,8 @@ $('tclose').onclick=()=>{voice(false);const a=$('au'),t=tr;a.pause();tr=null;a.r
 /* navigation */
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(tun)tuner(false);for(const b of $('nav').children){b.setAttribute('aria-pressed',b===e.target);$('t-'+b.dataset.t).hidden=b!==e.target}scrollTo(0,0);render()};
 $('copy').onclick=()=>navigator.clipboard.writeText(JSON.stringify(st)).then(()=>$('cmsg').textContent='Copié.',()=>$('cmsg').textContent='La copie a été refusée.');
+/* vocalises offertes une seule fois : supprimées, elles ne reviennent pas */
+if(!st.gift){st.gift=1;for(const v of readText('Gamme descendante par trois ; 120 ; descend ; Do3/2 Ré3 Do3 Si2 Do3 Si2 La2 Si2 La2 Sol2 La2 Sol2 Fa2 Sol2 Fa2 Mi2 Fa2 Mi2 Ré2 Mi2 Ré2 Do2/2 | Trois arpèges enchaînés ; 75 ; monte ; Do2 Mi2 Sol2 Mi2 Do2 Fa2 La2 Fa2 Do2 Mi2 Sol2 Mi2 Do2/1').reverse())if(!st.custom.some(o=>o.seq&&JSON.stringify(o.seq)===JSON.stringify(v.notes)))st.custom.unshift({id:'g'+v.tempo,n:v.nom,coach:'',h:'',seq:v.notes,syl:'',bpm:v.tempo,dir:v.sens==='descend'?'low':'up',use:false});save();learn()}
 render();if(document.fonts)document.fonts.ready.then(keys);
 if('serviceWorker'in navigator&&!window.claude&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
