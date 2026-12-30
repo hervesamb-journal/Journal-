@@ -91,7 +91,8 @@ audio{width:100%;margin:14px 0}
   <h2>Les vocalises de mes coachs</h2>
   <p id="mempty" class="mute"><small>Ajoute ici les exercices que tes coachs t'ont donnés, en notes ou en enregistrement.</small></p>
   <ul id="mine"></ul>
-  <button id="add" style="margin-top:10px">Ajouter une vocalise</button>
+  <div class="row" style="margin-top:10px"><button id="add">Ajouter une vocalise</button><button id="imp">Importer des vocalises</button></div>
+  <input type="file" id="impf" accept=".json,application/json" hidden><p id="impm" role="status"></p>
   <details id="set"><summary>Ma voix et mes réglages</summary>
     <label for="voice">Type de voix</label><select id="voice"></select>
     <div class="two" style="margin:14px 0">
@@ -521,6 +522,14 @@ function paint(){
 $('ek').innerHTML=[...Array(49)].map((_,i)=>{const m=36+i;return`<button data-m="${m}" class="${black(m)?'b':''}" aria-label="${name(m)}">${black(m)?'':name(m)}</button>`}).join('');
 $('ek').onclick=e=>{const m=+e.target.dataset.m;if(!m)return;if(ed.sel<0&&ed.seq.length>=40){$('emsg').textContent='40 notes au maximum.';return}hush();session('playback');audio();piano(m,ac.currentTime+.02,.6,.35);if(ed.sel>=0)ed.seq[ed.sel][0]=m;else ed.seq.push([m,ed.dur]);paint()};
 $('add').onclick=()=>edit(null);
+/* fichier de vocalises déjà notées : {"vocalises":[{nom, coach, consigne, notes:[[midi, temps]…], syllabe, tempo, sens}]} */
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const say=t=>$('impm').textContent=t;
+ try{const L=JSON.parse(await f.text()).vocalises,T=(v,n)=>String(v??'').slice(0,n),add=L.map((v,i)=>{const q=v.notes.map(([m,d])=>[Math.round(+m),+d]);if(!q.length||q.length>40||q.some(([m,d])=>!(m>=24&&m<=96&&d>0&&d<=16))||!T(v.nom,60))throw 0;
+   return{id:'c'+Date.now()+'-'+i,n:T(v.nom,60),coach:T(v.coach,60),h:T(v.consigne,300),seq:q,syl:T(v.syllabe,8),bpm:Math.max(30,Math.min(220,+v.tempo||90)),dir:v.sens==='descend'?'low':'up',use:false}});
+  if(!add.length)throw 0;const old=st.custom,has=c=>old.some(o=>o.seq&&o.n===c.n&&JSON.stringify(o.seq)===JSON.stringify(c.seq)),news=add.filter(c=>!has(c));st.custom=[...old,...news];if(!save()){st.custom=old;say('La sauvegarde a échoué sur cet appareil.');return}
+  learn();render();say(news.length?news.length+(news.length>1?' vocalises ajoutées.':' vocalise ajoutée.')+' Touche « Modifier » pour les mettre dans tes séances.':'Ces vocalises sont déjà dans ton appli.')}
+ catch(x){say('Ce fichier ne contient pas de vocalises lisibles.')}};
 $('kn').onclick=()=>{ed.kind='n';paint()};$('ka').onclick=()=>{ed.kind='a';paint()};
 $('eundo').onclick=()=>{if(ed.sel>=0){ed.seq.splice(ed.sel,1);ed.sel=-1}else ed.seq.pop();paint()};$('eclear').onclick=()=>{ed.seq=[];ed.sel=-1;paint()};
 $('eins').onclick=()=>{if(ed.seq.length>=40)return;ed.seq.splice(ed.sel+1,0,[...ed.seq[ed.sel]]);ed.sel++;paint()};
@@ -593,6 +602,11 @@ function transcribe(x0,sr0){
  const out=[];for(const s of seg){const p=out[out.length-1];if(s.b-s.a<9){if(p&&s.a-p.b<3)p.b=s.b;continue}if(p&&p.m===s.m&&s.a-p.b<4&&!(r[Math.min(F-1,s.a+4)]>1.5*Math.min(r[s.a],r[Math.max(0,s.a-3)]))){p.b=s.b;continue}out.push({...s})}
  // note de passage très brève, liée, entre deux notes : un glissé
  const L=out.length?mid(out.map(s=>s.b-s.a)):0;for(let i=1;i<out.length-1;i++){const p=out[i-1],s=out[i],n=out[i+1];if(s.b-s.a<L*.42&&s.a-p.b<3&&n.a-s.b<3&&(s.m-p.m)*(n.m-s.m)>=0){n.a=s.a;out.splice(i--,1)}}
+ // même note recoupée en petits morceaux, et brefs sauts d'octave : défauts courants sur un vrai enregistrement
+ for(let i=1;i<out.length;i++){const p=out[i-1],s=out[i];if(p.m===s.m&&s.a-p.b<4&&Math.min(s.b-s.a,p.b-p.a)<L*.57){p.b=s.b;out.splice(i--,1)}}
+ for(let i=1;i<out.length-1;i++){const p=out[i-1].m,s=out[i],n=out[i+1].m,c=m=>Math.abs(m-p)+Math.abs(m-n);if(s.b-s.a<L*.75)for(const o of[-12,12])if(c(s.m)-c(s.m+o)>=14)s.m+=o}
+ // appoggiature d'un demi-ton très brève, collée à la vraie note
+ for(let i=0;i<out.length;i++){const p=out[i-1],s=out[i],n=out[i+1];if(s.b-s.a>L*.5)continue;if(n&&Math.abs(n.m-s.m)===1&&n.a-s.b<3&&n.b-n.a>s.b-s.a){n.a=s.a;out.splice(i--,1)}else if(p&&Math.abs(p.m-s.m)===1&&s.a-p.b<3&&p.b-p.a>s.b-s.a){p.b=s.b;out.splice(i--,1)}}
  // fondamentale d'accord prise pour la mélodie : remettre à l'octave du reste du passage
  const M=out.length?mid(out.map(s=>s.m)):0;for(const s of out)while(s.m<M-10)s.m+=12;
  return{notes:out.map(s=>({m:s.m,t:s.a*H/sr,e:s.b*H/sr})),conf:cn?Math.max(0,1-cs/cn/.3):0};
