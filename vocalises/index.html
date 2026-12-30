@@ -190,10 +190,12 @@ audio{width:100%;margin:14px 0}
   <div class="top"><span class="mute" id="tcoach"></span><button id="tclose">Fermer</button></div>
   <h1 id="tname" style="margin-top:12px"></h1><p id="thint" class="mute"></p>
   <audio id="au" controls playsinline></audio>
+  <div class="ctl" id="tjump" style="margin:0 0 14px!important"><button data-j="-30">− 30 s</button><button data-j="-5">− 5 s</button><button data-j="5">+ 5 s</button><button data-j="30">+ 30 s</button></div>
   <div class="two"><div><label for="tv">Vitesse</label><select id="tv"><option value="0.7">Très lente</option><option value="0.85">Lente</option><option value="1" selected>Normale</option><option value="1.15">Rapide</option></select></div><div><label>Répétition</label><button id="tloop" aria-pressed="false" style="width:100%">En boucle</button></div></div>
   <h2>Répéter un passage</h2>
   <p id="tab" class="mute"></p>
   <div class="row"><button id="ta">Début ici</button><button id="tb">Fin ici</button><button id="tx">Tout l'enregistrement</button></div>
+  <div id="tfine" class="two" style="margin-top:12px" hidden><div><label>Début</label><div class="step"><button data-l="0,-0.5" aria-label="Début plus tôt">−</button><output id="tl0"></output><button data-l="0,0.5" aria-label="Début plus tard">+</button></div></div><div><label>Fin</label><div class="step"><button data-l="1,-0.5" aria-label="Fin plus tôt">−</button><output id="tl1"></output><button data-l="1,0.5" aria-label="Fin plus tard">+</button></div></div></div>
   <h2>L'adapter à ma tessiture</h2>
   <p>L'appli repère les notes du passage, tu les vérifies, puis le piano les joue dans ta tessiture, avec un score.</p>
   <button id="tconv">En faire une vocalise</button>
@@ -602,9 +604,9 @@ function rhythm(n){
  for(let b=45;b<=180;b++){const T=60/b;let e=0;D.forEach((q,i)=>{const v=near(q/T),z=Math.abs(Math.log(q/T/v));e+=z*(i===D.length-1?.3:1)+(v===1.5||v===3||v===6?.06:0)});e=e/D.length+.03*Math.abs(Math.log(md/T))+.02*Math.abs(Math.log(b/90));if(e<best[0])best=[e,b]}
  return{bpm:best[1],dur:D.map(q=>near(q*best[1]/60))};
 }
-/* extrait mono d'un passage ; au-delà de 10 minutes, on l'écoute en temps réel pour ne pas saturer la mémoire */
+/* extrait mono d'un passage ; au-delà de 3 minutes, on l'écoute en temps réel pour ne pas saturer la mémoire */
 async function extract(me,from,to){
- if($('au').duration<=600)try{
+ if($('au').duration<=180)try{
   const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new O(1,1,22050).decodeAudioData(await me.file.arrayBuffer()),A=Math.floor(from*b.sampleRate),n=Math.min(b.length-A,Math.ceil((to-from)*b.sampleRate)),x=new Float32Array(n);
   for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[A+i]/b.numberOfChannels}return[x,b.sampleRate]}catch(e){}
  txt($('tcmsg'),'J\'écoute le passage une fois, laisse-le jouer.');
@@ -626,7 +628,9 @@ $('tconv').onclick=async()=>{
  finally{$('tconv').disabled=false}
 };
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-function ab(c){const l=c.loop;$('tab').textContent=l?'De '+mmss(l[0])+' à '+mmss(l[1])+', en boucle.':'Lance l\'écoute, puis touche « Début ici » et « Fin ici » au bon moment.';$('tx').hidden=!l}
+function ab(c){const l=c.loop;$('tab').textContent=l?'De '+mmss(l[0])+' à '+mmss(l[1])+', en boucle.':'Lance l\'écoute, puis touche « Début ici » et « Fin ici » au bon moment.';$('tx').hidden=$('tfine').hidden=!l;if(l)for(const i of[0,1])$('tl'+i).textContent=mmss(l[i])+','+Math.floor(l[i]*10%10)}
+$('tjump').onclick=e=>{const j=+e.target.dataset.j,a=$('au');if(j&&a.duration&&tr&&tr.c&&tr.c.loop){tr.c.loop=null;save();ab(tr.c)}if(j&&a.duration)a.currentTime=Math.max(0,Math.min(a.duration-.1,a.currentTime+j))};
+$('tfine').onclick=e=>{if(!e.target.dataset.l||!tr||!tr.c)return;const[i,d]=e.target.dataset.l.split(',').map(Number),c=tr.c,l=[...c.loop];l[i]=Math.max(0,Math.min($('au').duration||1e9,l[i]+d));if(l[1]-l[0]<.5)return;c.loop=l;save();ab(c);$('au').currentTime=i?Math.max(l[0],l[1]-2):l[0]};
 function cut(i){if(!tr||!tr.c)return;const a=$('au'),t=a.currentTime,c=tr.c;if(i===0)tr.a=t;else{const s=tr.a??(c.loop?c.loop[0]:0);if(t-s<.5){$('tab').textContent='La fin doit venir après le début ('+mmss(s)+').';return}c.loop=[s,t];tr.a=null;save();ab(c);a.currentTime=s;return}
  if(c.loop&&t<c.loop[1]-.5){c.loop=[t,c.loop[1]];tr.a=null;save();ab(c)}else{if(c.loop){c.loop=null;save()}ab(c);$('tab').textContent='Début à '+mmss(t)+'. Touche « Fin ici » quand le passage se termine.'}}
 $('ta').onclick=()=>cut(0);$('tb').onclick=()=>cut(1);$('tx').onclick=()=>{if(!tr||!tr.c)return;tr.c.loop=null;tr.a=null;save();ab(tr.c)};
