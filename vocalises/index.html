@@ -91,7 +91,8 @@ audio{width:100%;margin:14px 0}
   <h2>Les vocalises de mes coachs</h2>
   <p id="mempty" class="mute"><small>Ajoute ici les exercices que tes coachs t'ont donnés, en notes ou en enregistrement.</small></p>
   <ul id="mine"></ul>
-  <div class="row" style="margin-top:10px"><button id="add">Ajouter une vocalise</button><button id="imp">Importer des vocalises</button></div>
+  <div class="row" style="margin-top:10px"><button id="paste">Coller une vocalise</button><button id="add">Ajouter une vocalise</button><button id="imp">Importer un fichier</button></div>
+  <div id="pbox" class="warn" hidden><label for="ptxt">Colle le texte ici</label><textarea id="ptxt" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><div class="row" style="margin-top:8px"><button id="pok">Ajouter</button><button id="pno">Annuler</button></div></div>
   <input type="file" id="impf" accept=".json,application/json" hidden><p id="impm" role="status"></p>
   <details id="set"><summary>Ma voix et mes réglages</summary>
     <label for="voice">Type de voix</label><select id="voice"></select>
@@ -524,12 +525,28 @@ $('ek').onclick=e=>{const m=+e.target.dataset.m;if(!m)return;if(ed.sel<0&&ed.seq
 $('add').onclick=()=>edit(null);
 /* fichier de vocalises déjà notées : {"vocalises":[{nom, coach, consigne, notes:[[midi, temps]…], syllabe, tempo, sens}]} */
 $('imp').onclick=()=>$('impf').click();
-$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const say=t=>$('impm').textContent=t;
- try{const L=JSON.parse(await f.text()).vocalises,T=(v,n)=>String(v??'').slice(0,n),add=L.map((v,i)=>{const q=v.notes.map(([m,d])=>[Math.round(+m),+d]);if(!q.length||q.length>40||q.some(([m,d])=>!(m>=24&&m<=96&&d>0&&d<=16))||!T(v.nom,60))throw 0;
+/* texte collé : une vocalise par ligne, « Nom ; tempo ; monte ou descend ; Do3/2 Ré3 Do3 Si2 » (durée en temps, ½ par défaut) */
+function readText(t){
+ t=t.trim();if(t[0]==='{')return JSON.parse(t).vocalises;
+ const K={do:0,re:2,mi:4,fa:5,sol:7,la:9,si:11},out=[];
+ for(const line of t.split(/\n/)){const p=line.split(';').map(v=>v.trim());if(p.length!==4)continue;
+  const notes=p[3].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[\s,]+/).filter(Boolean).map(w=>{const m=w.match(/^(do|re|mi|fa|sol|la|si)([#♯b♭]?)(\d)(?:\/(\d+(?:\.\d+)?))?$/);if(!m)throw 0;return[(+m[3]+2)*12+K[m[1]]+(m[2]?/[#♯]/.test(m[2])?1:-1:0),m[4]?+m[4]:.5]});
+  out.push({nom:p[0],tempo:+p[1],sens:p[2].toLowerCase(),notes})}
+ return out;
+}
+function addAll(text,bad){
+ const say=t=>$('impm').textContent=t;
+ try{const L=readText(text),T=(v,n)=>String(v??'').slice(0,n),add=L.map((v,i)=>{const q=v.notes.map(([m,d])=>[Math.round(+m),+d]);if(!q.length||q.length>40||q.some(([m,d])=>!(m>=24&&m<=96&&d>0&&d<=16))||!T(v.nom,60))throw 0;
    return{id:'c'+Date.now()+'-'+i,n:T(v.nom,60),coach:T(v.coach,60),h:T(v.consigne,300),seq:q,syl:T(v.syllabe,8),bpm:Math.max(30,Math.min(220,+v.tempo||90)),dir:v.sens==='descend'?'low':'up',use:false}});
-  if(!add.length)throw 0;const old=st.custom,has=c=>old.some(o=>o.seq&&o.n===c.n&&JSON.stringify(o.seq)===JSON.stringify(c.seq)),news=add.filter(c=>!has(c));st.custom=[...old,...news];if(!save()){st.custom=old;say('La sauvegarde a échoué sur cet appareil.');return}
-  learn();render();say(news.length?news.length+(news.length>1?' vocalises ajoutées.':' vocalise ajoutée.')+' Touche « Modifier » pour les mettre dans tes séances.':'Ces vocalises sont déjà dans ton appli.')}
- catch(x){say('Ce fichier ne contient pas de vocalises lisibles.')}};
+  if(!add.length)throw 0;const old=st.custom,has=c=>old.some(o=>o.seq&&JSON.stringify(o.seq)===JSON.stringify(c.seq)),news=add.filter(c=>!has(c));st.custom=[...old,...news];if(!save()){st.custom=old;say('La sauvegarde a échoué sur cet appareil.');return false}
+  learn();render();say(news.length?news.length+(news.length>1?' vocalises ajoutées. Touche un nom':' vocalise ajoutée. Touche son nom')+' pour chanter.':add.length>1?'Ces vocalises sont déjà dans ton appli.':'Cette vocalise est déjà dans ton appli.');return true}
+ catch(x){say(bad);return false}
+}
+$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)addAll(await f.text(),'Ce fichier ne contient pas de vocalises lisibles.')};
+$('paste').onclick=async()=>{$('impm').textContent='';let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+ if(t&&addAll(t,'')){$('pbox').hidden=true;return}$('pbox').hidden=false;$('ptxt').value='';$('ptxt').focus();$('impm').textContent=t?'Le texte copié n\'est pas une vocalise. Copie tout le bloc envoyé par Claude, puis colle-le ici.':''};
+$('pok').onclick=()=>{if(addAll($('ptxt').value,'Je ne reconnais pas ce texte. Copie tout le bloc, du premier au dernier mot.'))$('pbox').hidden=true};
+$('pno').onclick=()=>{$('pbox').hidden=true;$('impm').textContent=''};
 $('kn').onclick=()=>{ed.kind='n';paint()};$('ka').onclick=()=>{ed.kind='a';paint()};
 $('eundo').onclick=()=>{if(ed.sel>=0){ed.seq.splice(ed.sel,1);ed.sel=-1}else ed.seq.pop();paint()};$('eclear').onclick=()=>{ed.seq=[];ed.sel=-1;paint()};
 $('eins').onclick=()=>{if(ed.seq.length>=40)return;ed.seq.splice(ed.sel+1,0,[...ed.seq[ed.sel]]);ed.sel++;paint()};
