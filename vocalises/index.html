@@ -675,8 +675,22 @@ $('tclose').onclick=()=>{voice(false);const a=$('au'),t=tr;a.pause();tr=null;a.r
 /* navigation */
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(tun)tuner(false);for(const b of $('nav').children){b.setAttribute('aria-pressed',b===e.target);$('t-'+b.dataset.t).hidden=b!==e.target}scrollTo(0,0);render()};
 $('copy').onclick=()=>navigator.clipboard.writeText(JSON.stringify(st)).then(()=>$('cmsg').textContent='Copié.',()=>$('cmsg').textContent='La copie a été refusée.');
-/* vocalises offertes une seule fois : supprimées, elles ne reviennent pas */
-if(!st.gift){st.gift=1;for(const v of readText('Gamme descendante par trois ; 120 ; descend ; Do3/2 Ré3 Do3 Si2 Do3 Si2 La2 Si2 La2 Sol2 La2 Sol2 Fa2 Sol2 Fa2 Mi2 Fa2 Mi2 Ré2 Mi2 Ré2 Do2/2 | Trois arpèges enchaînés ; 75 ; monte ; Do2 Mi2 Sol2 Mi2 Do2 Fa2 La2 Fa2 Do2 Mi2 Sol2 Mi2 Do2/1').reverse())if(!st.custom.some(o=>o.seq&&JSON.stringify(o.seq)===JSON.stringify(v.notes)))st.custom.unshift({id:'g'+v.tempo,n:v.nom,coach:'',h:'',seq:v.notes,syl:'',bpm:v.tempo,dir:v.sens==='descend'?'low':'up',use:false});save();learn()}
+/* vocalises offertes, par lots : chaque lot n'est ajouté qu'une fois, donc une vocalise supprimée ne revient pas */
+const GIFTS=['Gamme descendante par trois ; 120 ; descend ; Do3/2 Ré3 Do3 Si2 Do3 Si2 La2 Si2 La2 Sol2 La2 Sol2 Fa2 Sol2 Fa2 Mi2 Fa2 Mi2 Ré2 Mi2 Ré2 Do2/2 | Trois arpèges enchaînés ; 75 ; monte ; Do2 Mi2 Sol2 Mi2 Do2 Fa2 La2 Fa2 Do2 Mi2 Sol2 Mi2 Do2/1',
+`Manamanama minimum ; 136 ; monte ; Sol2 Fa2 Mi2 Ré2 Do2/1 Sol2 Fa2 Mi2 Ré2 Do2/1
+Bibabibabibabou ; 82 ; monte ; Sol2 Fa2 Mi2 Ré2 Do2/1
+Gam gam ; 107 ; monte ; Sol2 Mi2 Do2/1
+Patata, pot au feu, pamplemousse ; 102 ; monte ; Sol2 Mi2 Do2/1
+Iaiaiaiaiaiaiaou ; 65 ; monte ; Do3 Si2 La2 Sol2 Fa2 Mi2 Ré2 Do2/1
+Patata patata ; 111 ; monte ; Sol2 Mi2 Do2/1 Sol2/1.5 Mi2 Do2/1
+Patata rapide ; 188 ; monte ; Sol2 Mi2 Do2/1
+Babibabilone ; 80 ; monte ; Sol2 Mi2 Sol2 Mi2 Do2/1.5
+Boule boule bil ; 80 ; monte ; Sol2 Mi2 Sol2 Mi2 Do2/1.5
+Lenlamenlair babibabilone ; 80 ; monte ; Sol2/1 Mi2/1 Sol2/1 Mi2/1 Sol2 Mi2 Sol2 Mi2 Do2/1.5
+Loulilouliloulilou ; 80 ; monte ; Do2 Mi2 Sol2 Do3 Sol2 Mi2 Do2/1.5
+Nioroniorowi ; 67 ; monte ; Sol2 Fa2 Mi2 Ré2 Do2/1
+Oai miniaminia o ; 55 ; monte ; Sol2 Fa2 Mi2 Ré2 Do2/1`];
+for(let g=st.gift||0;g<GIFTS.length;g++){st.gift=g+1;const L=readText(GIFTS[g]).filter(v=>!st.custom.some(o=>o.seq&&(g?o.n===v.nom:JSON.stringify(o.seq)===JSON.stringify(v.notes))));st.custom.unshift(...L.map((v,i)=>({id:g?'g'+g+'-'+i:'g'+v.tempo,n:v.nom,coach:'',h:'',seq:v.notes,syl:'',bpm:v.tempo,dir:v.sens==='descend'?'low':'up',use:false})));save();learn()}
 render();if(document.fonts)document.fonts.ready.then(keys);
 if('serviceWorker'in navigator&&!window.claude&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
