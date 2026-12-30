@@ -59,6 +59,16 @@ nav button{flex:1;max-width:220px;border:0}
 .tr{border-top:1px solid var(--line);padding:10px 0}.tr>div{display:flex;justify-content:space-between;gap:12px}.tr>i{display:block;height:12px;border-radius:6px;background:var(--deep);position:relative;margin-top:6px}.tr>i>i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--gold)}
 .q{border-top:1px solid var(--line);padding:12px 0}.q>div{display:flex;justify-content:space-between;gap:12px}.q>div b:last-child{color:var(--gold);white-space:nowrap}.q small{display:block;color:var(--mute)}
 #hist li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:10px 0}
+input,textarea{font:inherit;font-size:16px;color:inherit;width:100%;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--deep);padding:10px 14px}textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--gold);flex:none;margin:0}
+.ck{display:flex;gap:12px;align-items:center;min-height:46px;margin:8px 0}.f{margin:16px 0}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:4;overflow:auto}
+#mine li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}#mine button.o{border:0;border-radius:0;text-align:left;padding:4px 0}#mine small{display:block;color:var(--mute)}
+#ek{display:flex;overflow-x:auto;margin:8px -16px;padding:0 16px;height:170px;-webkit-overflow-scrolling:touch}
+#ek button{flex:none;width:44px;height:150px;min-height:0;padding:0 0 8px;border:0;border-radius:0 0 7px 7px;margin-right:2px;background:#fff4ec;color:#3a0610;display:flex;align-items:flex-end;justify-content:center;font-size:13px;font-weight:700}
+#ek button.b{width:32px;height:92px;margin:0 -15px 0 -17px;background:#2b0309;color:#fff4ec;z-index:1;font-size:13px;font-weight:400;position:relative}#ek button:active{background:var(--gold);color:#3a0610}
+#eseq{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;margin:8px 0}#eseq span{background:var(--gold);color:#3a0610;border-radius:10px;padding:5px 10px;font-weight:700}#eseq small{font-weight:400}
+audio{width:100%;margin:14px 0}
 @media(max-height:620px){#phase{font-size:26px}}
 </style>
 </head>
@@ -78,6 +88,10 @@ nav button{flex:1;max-width:220px;border:0}
   <h2>Au programme</h2>
   <p class="mute"><small>Touche un exercice pour le faire seul.</small></p>
   <ol id="prog"></ol>
+  <h2>Les vocalises de mes coachs</h2>
+  <p id="mempty" class="mute"><small>Ajoute ici les exercices que tes coachs t'ont donnés, en notes ou en enregistrement.</small></p>
+  <ul id="mine"></ul>
+  <button id="add" style="margin-top:10px">Ajouter une vocalise</button>
   <details id="set"><summary>Ma voix et mes réglages</summary>
     <label for="voice">Type de voix</label><select id="voice"></select>
     <div class="two" style="margin:14px 0">
@@ -117,7 +131,7 @@ nav button{flex:1;max-width:220px;border:0}
   <h2>Mes dernières séances</h2>
   <ul id="hist"></ul>
   <details><summary>Sauvegarde</summary>
-    <p>Ton suivi est gardé sur cet appareil. Copie-le de temps en temps dans tes notes.</p>
+    <p>Ton suivi est gardé sur cet appareil. Copie-le de temps en temps dans tes notes. Les enregistrements de tes coachs n'y sont pas inclus : garde les originaux, ou ouvre une vocalise et touche « Sortir le fichier de l'appli ».</p>
     <button id="copy">Copier ma sauvegarde</button> <span id="cmsg" role="status"></span>
   </details>
 </section>
@@ -145,6 +159,47 @@ nav button{flex:1;max-width:220px;border:0}
   <button class="go" id="done">Terminer</button>
 </main></div>
 
+<div id="edit" class="sheet" hidden><main>
+  <div class="top"><h1 id="etitle" style="font-size:30px">Vocalise de coach</h1><button id="ecancel">Annuler</button></div>
+  <div class="two f"><button id="ka">Enregistrement</button><button id="kn">En notes</button></div>
+  <div class="f"><label for="en">Nom de la vocalise</label><input id="en" maxlength="60" autocomplete="off"></div>
+  <div class="f"><label for="ec">Coach</label><input id="ec" maxlength="60" autocomplete="off" list="coachs"><datalist id="coachs"></datalist></div>
+  <div class="f"><label for="eh">Sa consigne</label><textarea id="eh" maxlength="300"></textarea></div>
+  <div id="enotes">
+    <label>Les notes</label>
+    <p class="mute"><small>Choisis la durée, puis touche les notes dans l'ordre. La hauteur de départ n'a pas d'importance : l'appli transpose dans ta tessiture, demi-ton par demi-ton.</small></p>
+    <div class="row" id="edur"></div>
+    <div id="ek"></div>
+    <div id="eseq"></div>
+    <div class="row"><button id="eplay">Écouter</button><button id="eundo">Effacer la dernière</button><button id="eclear">Tout effacer</button></div>
+    <div class="two f"><div><label for="es">Syllabe</label><input id="es" maxlength="8" autocomplete="off" placeholder="ma"></div><div><label for="eb">Tempo (à la noire)</label><input id="eb" type="number" inputmode="numeric" min="30" max="220"></div></div>
+    <div class="f"><label for="ed">D'un ton à l'autre</label><select id="ed"><option value="up">On monte, puis on redescend</option><option value="low">On descend, puis on remonte</option></select></div>
+    <label class="ck"><input type="checkbox" id="ein"> L'ajouter à mes séances</label>
+  </div>
+  <div id="eaudio" hidden>
+    <label for="ef">L'enregistrement</label><input type="file" id="ef" accept="audio/*,.m4a,.mp3,.wav,.aac" multiple>
+    <p id="efn"></p>
+    <p class="mute"><small>Depuis Dictaphone : partage l'enregistrement, choisis « Enregistrer dans Fichiers », puis sélectionne-le ici. Il reste sur cet appareil et n'est envoyé nulle part. Garde l'original.</small></p>
+  </div>
+  <p id="emsg" role="status"></p>
+  <button class="go" id="esave">Enregistrer</button>
+  <button id="edel" style="width:100%;margin-top:12px">Supprimer cette vocalise</button>
+</main></div>
+<div id="track" class="sheet" hidden><main>
+  <div class="top"><span class="mute" id="tcoach"></span><button id="tclose">Fermer</button></div>
+  <h1 id="tname" style="margin-top:12px"></h1><p id="thint" class="mute"></p>
+  <audio id="au" controls playsinline></audio>
+  <div class="two"><div><label for="tv">Vitesse</label><select id="tv"><option value="0.7">Très lente</option><option value="0.85">Lente</option><option value="1" selected>Normale</option><option value="1.15">Rapide</option></select></div><div><label>Répétition</label><button id="tloop" aria-pressed="false" style="width:100%">En boucle</button></div></div>
+  <h2>Répéter un passage</h2>
+  <p id="tab" class="mute"></p>
+  <div class="row"><button id="ta">Début ici</button><button id="tb">Fin ici</button><button id="tx">Tout l'enregistrement</button></div>
+  <h2>Ma note pendant que je chante</h2>
+  <div id="tlive" hidden><div class="big" id="tn2" style="font-size:56px;padding:0">–</div><div class="gauge"><i id="needle2"></i></div><div class="top mute"><small>trop bas</small><small id="tc2">0</small><small>trop haut</small></div></div>
+  <button id="tmic">Ouvrir le micro</button>
+  <p class="mute"><small>Mets des écouteurs, sinon le micro entend aussi l'enregistrement. L'écart est mesuré avec la note la plus proche : l'appli ne sait pas quelle note ton coach demande. Pour un vrai score, saisis la vocalise « En notes ».</small></p>
+  <p id="tmsg2" role="status"></p>
+  <button id="tshare" hidden>Sortir le fichier de l'appli</button>
+</main></div>
 <script>
 const $=i=>document.getElementById(i);
 /* ---------- notes ---------- */
@@ -171,7 +226,8 @@ const EX={
  retour:{n:'Retour au calme',h:'Descends sur « mmm », de plus en plus doux. La voix se repose.',bpm:66,zone:.6,down:1,pat:S([7,5,4,2,0],1,'mmm')}
 };
 const FOCUS={equilibre:['Un peu de tout',['cinq','arpege','graves','tenue']],justesse:['La justesse',['intervalles','cinq','tenue','blues']],aigus:['Les aigus',['nene','octave','arpege','cinq']],graves:['Les graves',['graves','poitrine','tenue','cinq']],souffle:['Le souffle',['tenue','staccato','cinq','arpege']],endurance:['L\'endurance',['arpege','cinq','blues','tenue']],doux:['Voix fatiguée',[]]};
-function program(){
+function program(){const p=base(),m=st.focus==='doux'?[]:st.custom.filter(c=>c.seq&&c.use).map(c=>[c.id,2]);p.splice(p.length-1,0,...m);return p}
+function base(){
  const f=FOCUS[st.focus][1],d=st.dur;
  if(st.focus==='doux')return d===5?[['levres',2],['sirene',1.5],['retour',1.5]]:d===15?[['souffle',3],['levres',5],['sirene',3],['retour',4]]:[['souffle',4],['levres',7],['sirene',4],['retour',5]];
  if(d===5)return[['levres',1.5],[f[0],2.5],['retour',1]];
@@ -179,11 +235,16 @@ function program(){
  return[['souffle',2],['levres',3.5],['sirene',2.5],[f[0],5],[f[1],5],[f[2],5],[f[3],4],['retour',3]];
 }
 /* ---------- mémoire ---------- */
-const KEY='vocalises-v1';let st={low:48,high:69,voice:'',mode:'echo',tempo:1,mic:1,dur:15,focus:'equilibre',log:[],tests:[]};
+const KEY='vocalises-v1';let st={low:48,high:69,voice:'',mode:'echo',tempo:1,mic:1,dur:15,focus:'equilibre',log:[],tests:[],custom:[]};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.log))st={...st,...o}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));return true}catch(e){return false}}
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const ago=n=>{const d=new Date();d.setHours(12);d.setDate(d.getDate()-n);return d};
+/* vocalises des coachs : textes et notes dans st.custom, enregistrements dans IndexedDB */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function learn(){for(const k in EX)if(EX[k].mine)delete EX[k];for(const c of st.custom)if(c.seq){const z=c.seq[0][0];EX[c.id]={mine:1,n:c.n,h:c.h||(c.coach?'Vocalise de '+c.coach+'.':''),bpm:c.bpm,zone:1,low:c.dir==='low',pat:c.seq.map(([m,d],i)=>[m-z,d,i?'':c.syl]),minor:c.seq.some(x=>(x[0]-z+120)%12===3)&&!c.seq.some(x=>(x[0]-z+120)%12===4)}}}
+learn();
+const idb=(mode,f)=>new Promise((ok,no)=>{const q=indexedDB.open('vocalises',1);q.onupgradeneeded=()=>q.result.createObjectStore('audio');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('audio',mode),x=f(t.objectStore('audio'));t.oncomplete=()=>{d.close();ok(x.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
 /* ---------- son ---------- */
 let ac=null,out=null,nodes=[];
 function session(type){try{if(navigator.audioSession)navigator.audioSession.type=type}catch(e){}}
@@ -264,7 +325,7 @@ async function start(list){
 function head(i,p){const L=run.list,ex=EX[L[i][0]];$('pcount').textContent='Exercice '+(i+1)+' sur '+L.length;$('pbar').style.width=(i+p)/L.length*100+'%';$('pname').textContent=ex.n;$('phelp').textContent=ex.h;for(const b of['redo','cap'])$(b).disabled=!!ex.breath,$(b).style.opacity=ex.breath?.35:1}
 async function round(ex,root){
  const b=60/(ex.bpm*st.tempo),t0=ac.currentTime+.15,len=ex.pat.reduce((s,p)=>s+p[1],0)*b;
- for(const n of[0,4,7])piano(root+n,t0,b*CHORD,.13);
+ for(const n of[0,ex.minor?3:4,7])piano(root+n,t0,b*CHORD,.13);
  const a=t0+b*(CHORD+.5),echo=st.mode==='echo',s=echo?a+len+b*.5:a;let t=0;
  const notes=ex.pat.map(([n,d,syl],i)=>{const o={m:root+n,s:s+t,e:s+t+d*b,syl,d:[],v:[],f:0},at=a+t;
   if(ex.glide){const p=ex.pat[i-1];glide(root+(p?p[0]:n),root+n,at,d*b)}else piano(root+n,at,d*b*.95,.3);t+=d*b;return o});
@@ -288,7 +349,7 @@ function grade(o){ // justesse 60 (pleine à 10 centièmes d'écart, nulle à 60
  return{s:Math.round(b===null?(j*60+t*20)/80:j*.6+b*.2+t*.2),j:Math.round(j),c:Math.round(o.c/o.n),b:b===null?null:Math.round(b),t:Math.round(t)};
 }
 const qline=g=>'Justesse '+g.j+'\u00a0% (écart moyen '+g.c+' centièmes), '+(g.b===null?'':'stabilité '+g.b+'\u00a0%, ')+'tenue '+g.t+'\u00a0%';
-const qrow=(id,g,extra='')=>`<div class="q"><div><b>${EX[id].n}</b><b>${+g.s} / 100${extra}</b></div><small>${qline(g)}</small></div>`;
+const qrow=(id,g,extra='')=>`<div class="q"><div><b>${esc(EX[id].n)}</b><b>${+g.s} / 100${extra}</b></div><small>${qline(g)}</small></div>`;
 async function breath(ex,min){
  const P=[['Inspire',4],['Bloque',2],['Souffle « sss »',10]],n=Math.max(2,Math.round(min*60/16));
  for(let k=0;k<n;k++){head(run.i,k/n);for(let j=0;j<3;j++){const t=ac.currentTime+.02;piano([64,67,60][j],t,.5,.12);cur={breath:j,s:t,e:t+P[j][1],label:P[j][0]};const c=cur;await until(()=>run.stop||run.cmd||ac.currentTime>=c.e);if(run.stop||run.cmd)return}}
@@ -352,13 +413,13 @@ function render(){
  $('pick').hidden=!!st.voice;press($('vpick'),Object.entries(VOICES).map(([k,v])=>[k,v[0]]),st.voice,setVoice);
  press($('dur'),[[5,'5 min'],[15,'15 min'],[30,'30 min']],st.dur,v=>{st.dur=v;save();render()});
  press($('focus'),Object.entries(FOCUS).map(([k,v])=>[k,v[0]]),st.focus,v=>{st.focus=v;save();render()});
- $('prog').replaceChildren(...program().map(p=>{const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),t=document.createElement('span'),h=document.createElement('small');n.textContent=EX[p[0]].n;t.textContent=String(p[1]).replace('.',',')+' min';h.textContent=EX[p[0]].h;b.append(n,t,h);b.onclick=()=>start([p]);li.append(b);return li}));
+ $('prog').replaceChildren(...program().map(p=>{const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),t=document.createElement('span'),h=document.createElement('small');n.textContent=EX[p[0]].n;t.textContent=String(p[1]).replace('.',',')+' min';h.textContent=EX[p[0]].h||'Vocalise de coach';b.append(n,t,h);b.onclick=()=>start([p]);li.append(b);return li}));
  $('range').textContent='Ma tessiture : de '+name(st.low)+' à '+name(st.high)+(VOICES[st.voice]?' ('+VOICES[st.voice][0].toLowerCase()+')':'')+'. À régler plus bas.';
  $('voice').innerHTML=Object.entries(VOICES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'<option value="moi">Sur mesure</option>';
  $('voice').value=st.voice||'tenor';$('mode').value=st.mode;$('tempo').value=st.tempo;$('mic').value=st.mic;$('olow').textContent=name(st.low);$('ohigh').textContent=name(st.high);
  const l=st.log[st.log.length-1],rec=l&&Date.now()-l.t<36*36e5;$('alert').hidden=!(rec&&(l.feel==='enrouee'||l.feel==='fatiguee')&&st.focus!=='doux');
  if(rec&&l.feel==='enrouee')$('alert').textContent='Ta voix était enrouée la dernière fois. Si c\'est encore le cas, repose-la aujourd\'hui.';else $('alert').textContent='Ta voix était fatiguée la dernière fois. Choisis plutôt « Voix fatiguée ».';
- keys();follow();tests();
+ mine();keys();follow();tests();
 }
 function follow(){
  const by={};for(const e of st.log)by[e.d]=(by[e.d]||0)+e.sec;
@@ -392,7 +453,7 @@ $('start').onclick=()=>{if(!st.voice){$('pick').scrollIntoView({block:'center'})
 $('stop').onclick=()=>{if(run){run.stop=true;if(run.paused)ac.resume()}};
 $('pause').onclick=()=>{if(!run)return;run.paused=!run.paused;$('pause').textContent=run.paused?'Reprendre':'Pause';run.paused?ac.suspend():ac.resume()};
 for(const c of['redo','cap','next'])$(c).onclick=()=>{if(!run)return;if(run.paused)$('pause').click();run.cmd=c};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){if(tun)tuner(false);return}if(run&&!run.paused&&ac)ac.resume().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){if(tun)tuner(false);if(tr&&tr.mic)voice(false);return}if(run&&!run.paused&&ac)ac.resume().catch(()=>{})});
 /* ma note en direct */
 let tun=false,hist=[];
 async function tuner(on){
@@ -428,6 +489,78 @@ function tests(){
  const T=st.tests.slice(-12).reverse(),lo=Math.min(...T.map(t=>t.low))-2,w=Math.max(...T.map(t=>t.high))+2-lo;
  $('thist').innerHTML=T.length?'<h2>Ma tessiture dans le temps</h2>'+T.map(t=>`<div class="tr"><div><span>${new Date(t.t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</span><b>${name(+t.low)} à ${name(+t.high)}</b></div><i><i style="left:${(t.low-lo)/w*100}%;width:${(t.high-t.low)/w*100}%"></i></i></div>`).join(''):'';
 }
+/* liste, saisie et lecture des vocalises de coachs */
+function mine(){
+ $('mempty').hidden=!!st.custom.length;
+ $('mine').replaceChildren(...st.custom.map(c=>{const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),h=document.createElement('small'),e=document.createElement('button');
+  n.textContent=c.n;h.textContent=[c.coach,c.seq?c.seq.length+(c.seq.length>1?' notes':' note'):'enregistrement',c.use&&c.seq?'dans mes séances':''].filter(Boolean).join(', ');b.className='o';b.append(n,h);b.onclick=()=>c.seq?start([[c.id,3]]):track(c);e.textContent='Modifier';e.setAttribute('aria-label','Modifier '+c.n);e.onclick=()=>edit(c);li.append(b,e);return li}));
+}
+let ed=null;
+const DUR=[[.5,'½ temps'],[1,'1 temps'],[2,'2 temps'],[4,'4 temps']];
+function edit(c){
+ ed={id:c?c.id:null,kind:c&&c.seq?'n':'a',files:[],seq:c&&c.seq?c.seq.map(x=>[...x]):[],dur:1,file:null,del:false};
+ $('etitle').textContent=c?'Modifier':'Nouvelle vocalise';$('en').value=c?c.n:'';$('ec').value=c?c.coach:'';$('eh').value=c?c.h:'';$('es').value=c&&c.syl||'';$('eb').value=c&&c.bpm||90;$('ed').value=c&&c.dir||'up';$('ein').checked=c?!!c.use:true;$('ef').value='';
+ $('efn').textContent=c&&c.file?'Enregistrement actuel : '+c.file:'';$('coachs').replaceChildren(...[...new Set(st.custom.map(x=>x.coach).filter(Boolean))].map(v=>Object.assign(document.createElement('option'),{value:v})));
+ $('edel').hidden=!c;$('edel').textContent='Supprimer cette vocalise';$('emsg').textContent='';for(const k of['kn','ka'])$(k).hidden=!!c;$('en').disabled=false;
+ paint();$('edit').hidden=false;$('edit').scrollTop=0;
+ const mid=$('ek').children[[...$('ek').children].findIndex(b=>+b.dataset.m===60)];$('ek').scrollLeft=mid.offsetLeft-$('ek').offsetLeft-16;
+}
+function paint(){
+ $('kn').setAttribute('aria-pressed',ed.kind==='n');$('ka').setAttribute('aria-pressed',ed.kind==='a');$('enotes').hidden=ed.kind!=='n';$('eaudio').hidden=ed.kind!=='a';
+ press($('edur'),DUR,ed.dur,v=>{ed.dur=v;paint()});
+ $('eseq').replaceChildren(...(ed.seq.length?ed.seq.map(([m,d])=>{const x=document.createElement('span'),y=document.createElement('small');x.textContent=name(m)+' ';y.textContent=d===.5?'½':d;x.append(y);return x}):[Object.assign(document.createElement('small'),{textContent:'Aucune note pour l\'instant.',className:'mute'})]));
+}
+$('ek').innerHTML=[...Array(37)].map((_,i)=>{const m=48+i;return`<button data-m="${m}" class="${black(m)?'b':''}" aria-label="${name(m)}">${black(m)?'':name(m)}</button>`}).join('');
+$('ek').onclick=e=>{const m=+e.target.dataset.m;if(!m)return;if(ed.seq.length>=40){$('emsg').textContent='40 notes au maximum.';return}hush();session('playback');audio();piano(m,ac.currentTime+.02,.6,.35);ed.seq.push([m,ed.dur]);paint()};
+$('add').onclick=()=>edit(null);
+$('kn').onclick=()=>{ed.kind='n';paint()};$('ka').onclick=()=>{ed.kind='a';paint()};
+$('eundo').onclick=()=>{ed.seq.pop();paint()};$('eclear').onclick=()=>{ed.seq=[];paint()};
+const bpm=()=>Math.max(30,Math.min(220,Math.round(+$('eb').value)||90));
+$('eplay').onclick=()=>{hush();session('playback');audio();let t=ac.currentTime+.08;for(const[m,d]of ed.seq){const l=d*60/bpm();piano(m,t,l*.95,.3);t+=l}};
+$('ef').onchange=e=>{const F=[...e.target.files];if(!F.length)return;ed.files=ed.id?F.slice(0,1):F;const many=ed.files.length>1;$('efn').textContent='Choisi : '+ed.files.map(f=>f.name).join(', ')+(many?'. Une vocalise sera créée pour chaque fichier, au nom du fichier.':'');$('en').disabled=many;if(many)$('en').value='';else if(!$('en').value)$('en').value=bare(ed.files[0])};
+const bare=f=>f.name.replace(/\.[^.]+$/,'').slice(0,60)||'Enregistrement';
+$('ecancel').onclick=()=>{hush();$('edit').hidden=true};
+$('esave').onclick=async()=>{
+ const n=$('en').value.trim(),old=st.custom.find(c=>c.id===ed.id),say=t=>$('emsg').textContent=t;
+ const many=ed.kind==='a'&&ed.files.length>1;if(!n&&!many){say('Donne un nom à cette vocalise.');$('en').focus();return}
+ let news=null;const c={id:ed.id||'c'+Date.now(),n,coach:$('ec').value.trim(),h:$('eh').value.trim()};
+ if(ed.kind==='n'){if(!ed.seq.length){say('Touche au moins une note sur le clavier.');return}
+  const v=ed.seq.map(x=>x[0]);if(Math.max(...v)-Math.min(...v)>st.high-st.low){say('Cette vocalise est plus large que ta tessiture réglée ('+name(st.low)+' à '+name(st.high)+'). Vérifie les notes, ou élargis ta tessiture.');return}
+  Object.assign(c,{seq:ed.seq,syl:$('es').value.trim(),bpm:bpm(),dir:$('ed').value,use:$('ein').checked})}
+ else{if(!ed.files.length&&!old){say('Choisis un enregistrement.');return}
+  if(old){c.file=old.file;c.loop=old.loop}
+  if(ed.files.length){$('esave').disabled=true;say('Enregistrement en cours…');delete c.loop;const add=[];
+   try{for(const[i,f]of ed.files.entries()){const x=many?{...c,id:c.id+'-'+i,n:bare(f)}:c;x.file=f.name;add.push(x);const b=await f.arrayBuffer();await idb('readwrite',o=>o.put({b,type:f.type||'audio/mp4',name:f.name},x.id))}if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+   catch(e){for(const x of add)if(!old)idb('readwrite',o=>o.delete(x.id)).catch(()=>{});say('L\'enregistrement n\'a pas pu être gardé. Il manque peut-être de la place sur l\'appareil.');$('esave').disabled=false;return}
+   $('esave').disabled=false;if(many){news=add}}}
+ const before=st.custom;st.custom=old?before.map(x=>x===old?c:x):[...before,...(news||[c])];
+ if(!save()){st.custom=before;say('La sauvegarde a échoué sur cet appareil.');return}
+ hush();learn();$('edit').hidden=true;render();
+};
+$('edel').onclick=()=>{if(!ed.del){ed.del=true;$('edel').textContent='Touche encore pour supprimer';return}const id=ed.id,c=st.custom.find(x=>x.id===id);st.custom=st.custom.filter(x=>x!==c);save();if(!c.seq)idb('readwrite',o=>o.delete(id)).catch(()=>{});hush();learn();$('edit').hidden=true;render()};
+let tr=null;
+async function track(c){
+ $('tname').textContent=c.n;$('tcoach').textContent=c.coach||'';$('thint').textContent=c.h||'';$('tmsg2').textContent='';$('tshare').hidden=true;$('track').hidden=false;$('track').scrollTop=0;ab(c);const me=tr={id:c.id,sec:0,last:null,url:null};session('playback');
+ try{const f=await idb('readonly',o=>o.get(c.id));if(!f)throw 0;if(tr!==me)return;me.c=c;me.file=new File([f.b],f.name||c.file||'vocalise',{type:f.type});me.url=URL.createObjectURL(me.file);$('tshare').hidden=false;$('au').src=me.url;$('au').loop=$('tloop').getAttribute('aria-pressed')==='true';speed()}
+ catch(e){$('tmsg2').textContent='Cet enregistrement n\'est plus sur cet appareil. Modifie la vocalise pour le choisir à nouveau.'}
+}
+function speed(){const a=$('au');a.preservesPitch=a.webkitPreservesPitch=true;a.defaultPlaybackRate=a.playbackRate=+$('tv').value}
+$('tv').onchange=speed;$('tloop').onclick=()=>{const v=!$('au').loop;$('au').loop=v;$('tloop').setAttribute('aria-pressed',v)};
+$('au').ontimeupdate=()=>{if(!tr)return;const t=performance.now();if(tr.last!==null&&!$('au').paused)tr.sec+=Math.min(1.5,(t-tr.last)/1000);tr.last=$('au').paused?null:t;const l=tr.c&&tr.c.loop,a=$('au');if(l&&!a.paused&&(a.currentTime>=l[1]||a.currentTime<l[0]-.3))a.currentTime=l[0]};
+$('au').onplay=()=>{if(tr)tr.last=performance.now()};$('au').onpause=()=>{if(tr)tr.last=null};
+$('au').onerror=()=>{if(tr&&tr.url)$('tmsg2').textContent='Ce format ne se lit pas ici. Essaie un fichier m4a, mp3 ou wav.'};
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function ab(c){const l=c.loop;$('tab').textContent=l?'De '+mmss(l[0])+' à '+mmss(l[1])+', en boucle.':'Lance l\'écoute, puis touche « Début ici » et « Fin ici » au bon moment.';$('tx').hidden=!l}
+function cut(i){if(!tr||!tr.c)return;const a=$('au'),t=a.currentTime,c=tr.c;if(i===0)tr.a=t;else{const s=tr.a??(c.loop?c.loop[0]:0);if(t-s<.5){$('tab').textContent='La fin doit venir après le début ('+mmss(s)+').';return}c.loop=[s,t];tr.a=null;save();ab(c);a.currentTime=s;return}
+ if(c.loop&&t<c.loop[1]-.5){c.loop=[t,c.loop[1]];tr.a=null;save();ab(c)}else{if(c.loop){c.loop=null;save()}ab(c);$('tab').textContent='Début à '+mmss(t)+'. Touche « Fin ici » quand le passage se termine.'}}
+$('ta').onclick=()=>cut(0);$('tb').onclick=()=>cut(1);$('tx').onclick=()=>{if(!tr||!tr.c)return;tr.c.loop=null;tr.a=null;save();ab(tr.c)};
+function voice(on){if(!on){if(tr)tr.mic=false;closeMic();$('tlive').hidden=true;$('tmic').textContent='Ouvrir le micro';return}}
+$('tmic').onclick=async()=>{const me=tr;if(!me)return;if(me.mic)return voice(false);audio();const ok=await openMic();if(tr!==me){closeMic();return}if(!ok){$('tmsg2').textContent='Le micro n\'est pas disponible ici. Ouvre l\'appli depuis son icône et autorise le micro.';return}
+ if(ac.state!=='running')await ac.resume().catch(()=>{});me.mic=true;$('tlive').hidden=false;$('tmic').textContent='Fermer le micro';let h=[];
+ const go=()=>{if(tr!==me||!me.mic)return;requestAnimationFrame(go);const m=hear();if(!m)return;h.push(m);h=h.slice(-7);const v=median(h),n=Math.round(v),c=Math.round((v-n)*100);txt($('tn2'),name(n));$('needle2').style.left=`calc(${50+c}% - 3px)`;txt($('tc2'),Math.abs(c)<=17?'juste':(c>0?'+':'')+c+' centièmes')};go()};
+$('tshare').onclick=async()=>{const f=tr&&tr.file;if(!f)return;if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')$('tmsg2').textContent='Le partage a échoué.'}return}
+ const a=document.createElement('a');a.href=tr.url;a.download=f.name;a.click()};
+$('tclose').onclick=()=>{voice(false);const a=$('au'),t=tr;a.pause();tr=null;a.removeAttribute('src');a.load();if(t&&t.url)URL.revokeObjectURL(t.url);$('track').hidden=true;if(t&&t.sec>=20){st.log.push({d:day(),t:Date.now(),sec:Math.round(t.sec),ok:0,n:0,top:0,exs:[t.id],q:{},feel:''});save();render()}};
 /* navigation */
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(tun)tuner(false);for(const b of $('nav').children){b.setAttribute('aria-pressed',b===e.target);$('t-'+b.dataset.t).hidden=b!==e.target}scrollTo(0,0);render()};
 $('copy').onclick=()=>navigator.clipboard.writeText(JSON.stringify(st)).then(()=>$('cmsg').textContent='Copié.',()=>$('cmsg').textContent='La copie a été refusée.');
